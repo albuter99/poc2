@@ -296,15 +296,17 @@
 .edit-header-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 .edit-header-actions .history-btn{font-size:10px;line-height:1.2;min-height:24px;padding:3px 7px;white-space:nowrap}
 .edit-header-actions .tiny-icon-btn{font-size:15px;margin-left:3px}
-.edit-main .term-chip.term-kind-demo{border-left:3px solid #218457}
-.edit-main .term-chip.term-kind-new{border-left:3px solid #bf8a39}
-.edit-main .term-chip.term-kind-ia{border-left:3px solid #4279ad;background:#f4f8fd}
+.edit-main .term-chip.term-kind-reference{border-left:3px solid #287aa6;background:#f5fafe}
+.edit-main .term-chip.term-kind-historical{border-left:3px solid #218457;background:#f5fbf7}
+.edit-main .term-chip.term-kind-new{border-left:3px solid #bf8a39;background:#fffaf1}
+.edit-main .term-chip.term-kind-ia{border-left:3px solid #7857ad;background:#f9f6fe}
 .term-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 11px;margin-top:8px;font-size:10px;color:#5f7690}
 .term-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .term-legend span:before{content:'';display:inline-block;width:7px;height:7px;border-radius:2px;background:#9eafbd}
-.term-legend .legend-demo:before{background:#218457}
+.term-legend .legend-reference:before{background:#287aa6}
+.term-legend .legend-historical:before{background:#218457}
 .term-legend .legend-new:before{background:#bf8a39}
-.term-legend .legend-ia:before{background:#4279ad}
+.term-legend .legend-ia:before{background:#7857ad}
 .term-legend small{font-size:9px;color:#8a9aab}
 .dropdown .approx-hint{display:block;font-size:9px;color:#637e95;margin-top:3px}
 @media(max-width:950px){
@@ -332,3 +334,47 @@
 .review-no-terms{font-size:10px;color:#8194a5;line-height:1.4;margin:7px 0 0}
 .edit-main .term-chip.review-focus-highlight{border:2px solid #176fae;box-shadow:0 0 0 3px #176fae24;background:#f6fbff}
 @media(max-width:960px){.review-check-detail>.review-check-row{gap:5px}.review-check-expanded{padding-left:9px}}
+
+/* Révision : mêmes composants card, card-head et facts que sur Indexation. */
+.review-metadata-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+  align-items:stretch;
+  flex:none;
+  min-height:0;
+  max-height:min(210px,40vh);
+}
+.review-metadata-grid>.card{
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+.review-metadata-grid .card-head{flex:none;padding:7px 10px}
+.review-metadata-grid .facts{
+  flex:1;
+  min-height:0;
+  margin:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:8px 9px;
+  gap:4px 7px;
+  grid-template-columns:minmax(70px,.92fr) minmax(0,1.08fr);
+  align-content:start;
+  font-size:10px;
+}
+.review-metadata-grid .facts dt,.review-metadata-grid .facts dd{
+  font-size:10px;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+@media(max-width:810px){
+  .review-metadata-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+  .review-metadata-grid>.card:last-child{grid-column:1/-1}
+  .review-metadata-grid .facts{overflow:visible}
+}
+@media(max-width:520px){
+  .review-metadata-grid{grid-template-columns:1fr}
+  .review-metadata-grid>.card:last-child{grid-column:auto}
+}
