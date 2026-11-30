@@ -297,14 +297,14 @@
 .edit-header-actions .history-btn{font-size:10px;line-height:1.2;min-height:24px;padding:3px 7px;white-space:nowrap}
 .edit-header-actions .tiny-icon-btn{font-size:15px;margin-left:3px}
 .edit-main .term-chip.term-kind-reference{border-left:3px solid #287aa6;background:#f5fafe}
-.edit-main .term-chip.term-kind-historical{border-left:3px solid #218457;background:#f5fbf7}
+.edit-main .term-chip.term-kind-existing{border-left:3px solid #218457;background:#f5fbf7}
 .edit-main .term-chip.term-kind-new{border-left:3px solid #bf8a39;background:#fffaf1}
 .edit-main .term-chip.term-kind-ia{border-left:3px solid #7857ad;background:#f9f6fe}
 .term-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 11px;margin-top:8px;font-size:10px;color:#5f7690}
 .term-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .term-legend span:before{content:'';display:inline-block;width:7px;height:7px;border-radius:2px;background:#9eafbd}
 .term-legend .legend-reference:before{background:#287aa6}
-.term-legend .legend-historical:before{background:#218457}
+.term-legend .legend-existing:before{background:#218457}
 .term-legend .legend-new:before{background:#bf8a39}
 .term-legend .legend-ia:before{background:#7857ad}
 .term-legend small{font-size:9px;color:#8a9aab}
