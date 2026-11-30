@@ -16,12 +16,20 @@ Démonstration HTML/CSS/JavaScript autonome, en français, publiée avec GitHub 
 - **Rechercher des termes dans les exemples de la PoC** : recherche insensible aux accents, à la casse et aux espaces répétés, avec corrections approximatives pour de petites fautes de frappe. Il ne s'agit PAS d'une recherche dans le référentiel MDM.
 - **Annuler / Rétablir** : commandes visibles dans l'en-tête de l'éditeur, raccourcis Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z), sur la saisie, la suppression, le déplacement, l'ajout de lignes et l'insertion de suggestions. Historique local limité aux 60 dernières étapes, réinitialisé à la création d'un travail ou au changement de type d'indexation.
 - **Insérer une chaîne suggérée** : cliquer sur une chaîne de référence ou une chaîne d'indexation remplace directement la ligne active, sans panneau supplémentaire. L'opération peut être annulée grâce à l'historique.
-- **Statuts indicatifs des maillons** : « Exemple PoC », « Nouveau terme » et « Suggestion IA * ». La détection « Nouveau terme » compare uniquement les données fictives embarquées et ne doit jamais être interprétée comme une vérification MDM.
+- **Quatre statuts indicatifs des maillons** : « Chaîne de référence » (bleu), « Chaînes antérieures » (vert), « Nouveau terme » (ambre) et « Suggestion IA * » (violet). Les origines des exemples de la PoC sont illustratives et certaines sont affectées par répartition pseudo-aléatoire stable, faute de référentiels MDM réels. La vérification « Nouveau terme » repose uniquement sur les données fictives embarquées.
 - **Correction orthographique indépendante des chaînes** : chaque maillon active le correcteur natif du navigateur (`spellcheck`) dans la langue du travail. Les corrections se choisissent via le clic droit dans un navigateur disposant du dictionnaire correspondant. Ce n'est pas un correcteur développé par la PoC et les corrections automatiques ne sont pas garanties.
 - **Majuscule avant Révision** : au passage dans Révision, la première lettre de chaque maillon est convertie en majuscule (accents préservés). Le texte libre n'est pas transformé. Cette opération est réversible via Annuler.
 - **Révision : vérifications dépliables** : Nouveau terme et Suggestion intelligente (*) restent refermés par défaut. Un clic ouvre la liste des maillons concernés; le bouton Modifier retourne à l'éditeur avec le maillon sélectionné. Sans suggestion IA retenue, le détail signale qu'il n'y en a pas.
 - **Révision** : deux vérifications conservées, les nouveaux termes non présents dans les exemples de la PoC et les suggestions marquées *. Elles ne valident ni l'existence réelle d'un terme ni sa conformité juridique.
 
+
+## Sélection et filtrage des affaires
+
+Les champs de « Métadonnées de l'affaire » sont modifiables avant la sélection et filtrent ensemble les affaires disponibles (Année, Ordre, Archétype procédural, Id Publié, Nom usuel et Matière lorsqu'elle est affichée). La juridiction demeure un filtre. Après sélection d'une affaire, ses métadonnées se remplissent automatiquement. La liste déroulante montre au plus 25 correspondances. Si le corpus de démonstration dépassait cette taille, l'utilisateur devrait d'abord préciser un filtre. Le futur volume de 50 000 affaires nécessitera une recherche dans la source de données réelle, qui n'est pas intégrée ici.
+
+## Révision homogène
+
+Les cartes « Travail d'indexation », « Document » et « Métadonnées de l'affaire » reprennent les mêmes composants visuels et la même structure de champs que dans Indexation, avec contenu éventuellement défilant dans une carte en cas de manque de hauteur. Le message final rappelle brièvement qu'il s'agit d'une simulation et qu'aucun enregistrement n'est effectué dans MDM.
 
 ## Limites explicites
 
