@@ -566,7 +566,7 @@
   function replaceLineFromChain(text){beforeEdit();if(isFreeText()){state.indexation.text=text;}else{const i=state.indexation.activeLine;state.indexation.lines[i]=text.split(/\s+-\s+/).filter(Boolean);}renderEditorPage();toast('Proposition insérée. Elle reste modifiable.');}
   function setMeta(key,value){
     if(!['indexationType','workLanguage','jurisdiction','documentType','documentLanguage','affaire'].includes(key))return;
-    if(key==='indexationType'){state[key]=value;updateType();}
+    if(key==='indexationType'){state[key]=value;updateType();if(!hasMatter())caseFilters.matter='';}
     else if(key==='jurisdiction'){state[key]=value;if(state.affaire&&currentCase()?.jurisdiction!==value){state.affaire='';updateCase();}caseFilters=emptyCaseFilters();}
     else if(key==='affaire'){state.affaire=value;updateCase();caseFilters=emptyCaseFilters();}
     else state[key]=value;
