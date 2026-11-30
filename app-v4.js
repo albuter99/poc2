@@ -480,31 +480,12 @@
 
   function renderReview(){
     const freshEntries=reviewEntries('new');const aiEntries=reviewEntries('ia');const lines=resultLines();
-    const caseRows=[
-      ['Juridiction',state.jurisdiction],['Affaire',state.affaire],['Année',state.year],
-      ['Ordre',state.order],['Archétype procédural',state.archetype],
-      ['Id Publié',state.publishedId],['Nom usuel',state.usual],
-      ...(hasMatter()?[['Matière',state.matter]]:[])
-    ];
-    const caseDetails=caseRows.map(([label,value])=>`<div class="review-affaire-field"><span class="review-affaire-label">${esc(label)}</span><strong class="review-affaire-value" title="${esc(value||'—')}">${esc(value||'—')}</strong></div>`).join('');
+    // Identiques aux cartes d'Indexation : titres, paires label/valeur et ordre.
+    const reviewCards=summaryCards().replace('<div class="card-head">Affaire</div>',
+      '<div class="card-head">Métadonnées de l\'affaire</div>');
     view.innerHTML=`<div class="review-screen">
       <div class="page-head review-heading"><h1>Révision</h1><p>Contrôlez le résultat avant la sauvegarde.</p></div>
-      <div class="review-summary-strip">
-        <section class="card review-summary-card">
-          <div class="card-head">Travail d'indexation</div>
-          <div class="review-summary-content"><div class="review-summary-value" title="${esc(state.indexationType)}">${esc(state.indexationType||'—')}</div>
-          <div class="review-summary-minor">${esc(state.workLanguage||'Français')}</div></div>
-        </section>
-        <section class="card review-summary-card">
-          <div class="card-head">Document</div>
-          <div class="review-summary-content"><div class="review-summary-value" title="${esc(state.fileName)}">${esc(state.fileName||'Aucun fichier')}</div>
-          <div class="review-summary-minor" title="${esc(state.documentType)}">${esc(state.documentType||'—')} · ${esc(state.documentLanguage||'—')}</div></div>
-        </section>
-      </div>
-      <section class="card review-affaire-card" aria-label="Métadonnées de l'affaire">
-        <div class="card-head">Métadonnées de l'affaire</div>
-        <div class="review-affaire-fields">${caseDetails}</div>
-      </section>
+      <div class="review-metadata-grid">${reviewCards}</div>
       <div class="review-main-grid">
         <section class="card review-result-card">
           <div class="card-head review-main-heading"><span>Résultat d'indexation</span><span class="review-small-count">${lines.length} ${lines.length===1?'ligne':'lignes'}</span></div>
@@ -593,7 +574,7 @@
   }
   function attachFile(file){if(!file)return;state.fileName=file.name;render();toast('Fichier sélectionné pour la démonstration. Il ne sera pas lu ni transmis.');}
   function saveDraft(){if(saveSnapshot('brouillon')){state.status='brouillon';showModal('Brouillon sauvegardé',"Le travail d’indexation est enregistré dans ce navigateur à titre de démonstration. Il reste en attente de validation et n'est pas actif. La fonction « Modifier une indexation » n’est pas encore disponible.");}}
-  function saveFinal(){if(!resultText()){toast('Résultat vide. Revenez à Indexation.');return;}if(saveSnapshot('sauvegardé')){const flagged=hasAi()||newTerms().length>0;showModal('Travail sauvegardé',flagged?"Le travail a été sauvegardé dans cette démonstration. Des nouveaux termes ou suggestions IA sont à vérifier avant une validation métier et une éventuelle activation. Aucun transfert au MDM.":"Le travail d’indexation a été sauvegardé dans cette démonstration. La validation métier et l'activation dans MDM ne sont pas simulées. Vous allez revenir à l’accueil.",()=>clearWork());}}
+  function saveFinal(){if(!resultText()){toast('Résultat vide. Revenez à Indexation.');return;}if(saveSnapshot('sauvegardé')){const flagged=hasAi()||newTerms().length>0;showModal('Travail sauvegardé',flagged?"Travail sauvegardé pour cette simulation. Termes nouveaux ou suggestions IA à vérifier. Aucun enregistrement dans MDM.":"Travail sauvegardé pour cette simulation. Aucun enregistrement dans MDM.",()=>clearWork());}}
 
   // Navigation et actions d'édition.
   document.addEventListener('click',event=>{
