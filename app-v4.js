@@ -176,7 +176,7 @@
       state.affaire='';
       updateCase();
       caseFilters=emptyCaseFilters();
-      $('input[data-case-filter]').forEach(input=>{
+      document.querySelectorAll('input[data-case-filter]').forEach(input=>{
         if(input.dataset.caseFilter!==key)input.value='';
       });
     }
