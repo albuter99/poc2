@@ -85,6 +85,9 @@
   function defaultData(){return {format:'terms',lines:[[]],activeLine:0};}
   function newState(){return {step:0,maxStep:1,kind:'new',indexationType:'',workLanguage:'Français',jurisdiction:'',documentType:'',documentLanguage:'',affaire:'',fileName:'',date:dayLocal(),year:'',order:'',archetype:'',publishedId:'',usual:'',matter:'',indexation:defaultData(),status:'',seed:Math.floor(Math.random()*99999)};}
   let state=newState();
+  const CASE_FIELDS=['year','order','archetype','publishedId','usual','matter'];
+  const emptyCaseFilters=()=>Object.fromEntries(CASE_FIELDS.map(key=>[key,'']));
+  let caseFilters=emptyCaseFilters();
   // Historique local des modifications de l'éditeur, indépendant des brouillons MDM.
   const undoStack=[], redoStack=[];
   let typingSnapshot=null;
@@ -145,7 +148,41 @@
   const view=$('#view'), footer=$('#footerActions'), fileInput=$('#fileInput'), dialog=$('#confirmationDialog');
   function toast(message){const el=$('#toast');clearTimeout(toastTimer);el.textContent=message;el.classList.add('visible');toastTimer=setTimeout(()=>el.classList.remove('visible'),3600);}
   function currentCase(){return AFFAIRES.find(a=>a.id===state.affaire);}
-  function possibleCases(){return AFFAIRES.filter(a=>!state.jurisdiction||a.jurisdiction===state.jurisdiction);}
+  // Filtrage progressif. Même avec 50 000 affaires, seules les 25 premières
+  // correspondances sont rendues dans le select; les données réelles nécessiteront
+  // un endpoint de recherche côté serveur.
+  const MAX_CASE_RESULTS=25;
+  function caseMatches(){
+    return AFFAIRES.filter(a=>(!state.jurisdiction||a.jurisdiction===state.jurisdiction)
+      && CASE_FIELDS.every(key=>!caseFilters[key]||norm(a[key]).includes(norm(caseFilters[key]))));
+  }
+  function possibleCases(){
+    const hasFilter=CASE_FIELDS.some(key=>caseFilters[key]?.trim());
+    if(!hasFilter && AFFAIRES.length>MAX_CASE_RESULTS && !state.affaire)return [];
+    const matches=caseMatches().slice(0,MAX_CASE_RESULTS);
+    const chosen=currentCase();
+    if(chosen&&!matches.some(a=>a.id===chosen.id))matches.unshift(chosen);
+    return matches;
+  }
+  function refreshCaseChoices(){
+    const selector=$('#affaire');
+    if(!selector)return;
+    selector.innerHTML=choose(possibleCases().map(a=>a.id),state.affaire,
+      CASE_FIELDS.some(key=>caseFilters[key])?'Sélectionner une affaire…':'Sélectionner…');
+  }
+  function filterCaseField(key,value){
+    if(!CASE_FIELDS.includes(key))return;
+    if(state.affaire){
+      state.affaire='';
+      updateCase();
+      caseFilters=emptyCaseFilters();
+      $('input[data-case-filter]').forEach(input=>{
+        if(input.dataset.caseFilter!==key)input.value='';
+      });
+    }
+    caseFilters[key]=value;
+    refreshCaseChoices();
+  }
   function hasMatter(){return MATIERE_TYPES.has(state.indexationType);}
   function canMultipleLines(){return MULTILINE_TYPES.has(state.indexationType);}
   function isFreeText(){return state.indexationType===INDEXATION_TYPES[3];}
@@ -162,7 +199,7 @@
   });}
   function updateType(){resetEditHistory();const allowed=allowedDocs();if(!allowed.includes(state.documentType))state.documentType=docLocked()?allowed[0]:'';state.indexation=isFreeText()?{format:'text',text:''}:defaultData();state.seed=Math.floor(Math.random()*99999);}
   function clearFile(){state.fileName='';fileInput.value='';}
-  function clearWork(){resetEditHistory();state=newState();clearFile();dialog.hidden=true;render();view.scrollTop=0;}
+  function clearWork(){resetEditHistory();caseFilters=emptyCaseFilters();state=newState();clearFile();dialog.hidden=true;render();view.scrollTop=0;}
   function saveSnapshot(status){
     try {
       const previous=JSON.parse(localStorage.getItem('mdm-poc2-work-snapshots-v1')||'[]');
@@ -214,7 +251,7 @@
   function caseSection(){
     const data=[['Année','year'],['Ordre','order'],['Archétype procédural','archetype'],['Id Publié','publishedId'],['Nom usuel','usual']];
     if(hasMatter())data.push(['Matière','matter']);
-    return data.map(([label,key])=>metaRow(label,'case-'+key,`<input id="case-${key}" value="${esc(state[key])}" readonly placeholder="Complété après sélection de l'affaire">`)).join('');
+    return data.map(([label,key])=>metaRow(label,'case-'+key,`<input id="case-${key}" data-case-filter="${key}" value="${esc(state.affaire?state[key]:caseFilters[key])}" autocomplete="off" placeholder="Filtrer les affaires…">`)).join('');
   }
   function renderForm(){
     const c=allowedDocs();
@@ -537,8 +574,8 @@
   function setMeta(key,value){
     if(!['indexationType','workLanguage','jurisdiction','documentType','documentLanguage','affaire'].includes(key))return;
     if(key==='indexationType'){state[key]=value;updateType();}
-    else if(key==='jurisdiction'){state[key]=value;if(!possibleCases().some(a=>a.id===state.affaire)){state.affaire='';updateCase();}}
-    else if(key==='affaire'){state.affaire=value;updateCase();}
+    else if(key==='jurisdiction'){state[key]=value;if(state.affaire&&currentCase()?.jurisdiction!==value){state.affaire='';updateCase();}caseFilters=emptyCaseFilters();}
+    else if(key==='affaire'){state.affaire=value;updateCase();caseFilters=emptyCaseFilters();}
     else state[key]=value;
     render();
   }
@@ -580,6 +617,7 @@
   document.addEventListener('change',event=>{if(event.target.dataset.meta)setMeta(event.target.dataset.meta,event.target.value);});
   document.addEventListener('input',event=>{
     const e=event.target;
+    if(e.dataset.caseFilter!==undefined){filterCaseField(e.dataset.caseFilter,e.value);return;}
     if(e.dataset.termLine!==undefined){startTyping();const line=Number(e.dataset.termLine),i=Number(e.dataset.termIndex);getLine(line)[i]=e.value;state.indexation.activeLine=line;showDropdown(e);refreshSuggestions();updateHistoryButtons();}
     if(e.matches('[data-free-text]')){startTyping();state.indexation.text=e.value;updateHistoryButtons();}
   });
