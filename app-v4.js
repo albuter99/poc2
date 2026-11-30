@@ -286,11 +286,9 @@
       <section class="card"><div class="card-head">Affaire</div>${kv([['Juridiction',state.jurisdiction],['Affaire',state.affaire],['Année',state.year],['Ordre',state.order],['Archétype procédural',state.archetype],['Id Publié',state.publishedId],['Nom usuel',state.usual],...(hasMatter()?[['Matière',state.matter]]:[])])}</section>`;
   }
 
-  // Les quatre origines sont illustratives : seul un référentiel réel pourra
-  // confirmer la provenance d'un terme. Attribution stable pseudo-aléatoire
-  // pour les termes présents dans plusieurs ensembles ou seulement dans le pool.
+  // Classification de démonstration selon l'appartenance à une chaîne de référence.
+  // Aucun rattachement au vrai référentiel MDM n'est vérifié.
   const REFERENCE_TERM_SET=new Set(REFERENCE_CHAINS.flat().map(norm));
-  const HISTORY_TERM_SET=new Set(HISTORICAL_CHAINS.flat().map(norm));
   const DEMO_TERM_SET=new Set([
     ...Object.values(TERM_POOLS).flat(),...REFERENCE_CHAINS.flat(),...HISTORICAL_CHAINS.flat()
   ].map(norm));
@@ -300,16 +298,12 @@
     if(/\*\s*$/.test(val))return 'ia';
     const key=norm(val);
     if(!DEMO_TERM_SET.has(key))return 'new';
-    const inRef=REFERENCE_TERM_SET.has(key),inHistory=HISTORY_TERM_SET.has(key);
-    if(inRef&&!inHistory)return 'reference';
-    if(inHistory&&!inRef)return 'historical';
-    // Répartition fictive mais stable, pour ne pas changer la couleur au rendu.
-    return hashText(key)%2===0?'reference':'historical';
+    return REFERENCE_TERM_SET.has(key)?'reference':'existing';
   }
   function termKindLabel(kind){
     return kind==='ia'?'Suggestion intelligente (*) : simulée'
-      :kind==='reference'?'Chaîne de référence (attribution indicative PoC)'
-      :kind==='historical'?'Chaînes antérieures (attribution indicative PoC)'
+      :kind==='reference'?'Terme de chaîne de référence (exemples PoC)'
+      :kind==='existing'?'Terme existant hors chaîne de référence (exemples PoC)'
       :'Nouveau terme à vérifier (référentiel MDM non connecté)';
   }
   function approxDistance(a,b,limit=2){
@@ -385,7 +379,7 @@
     const data=state.indexation;
     const body=data.format==='text'
       ? `<textarea class="free-text" id="freeText" data-free-text spellcheck="true" lang="${esc(spellingLanguage())}" autocapitalize="sentences" placeholder="Saisissez l'objet ou choisissez une proposition de texte…">${esc(data.text)}</textarea><p class="editor-hint">Texte libre : une seule réponse finale.</p>`
-      : `<div>${data.lines.map((line,i)=>renderLine(i,line)).join('')}${canMultipleLines()?'<button type="button" class="line-add" data-action="add-line">+ Ajouter une ligne</button>':''}<p class="editor-hint"><kbd>Tab</kbd> ou <kbd>Entrée</kbd> crée le maillon suivant. Déplacez les maillons par cliquer-glisser. Le résultat peut être long.</p><div class="term-legend"><span class="legend-reference">Chaîne de référence</span><span class="legend-historical">Chaînes antérieures</span><span class="legend-new">Nouveau terme</span><span class="legend-ia">Suggestion IA *</span><small>Provenances simulées : référentiel MDM non connecté.</small></div></div>`;
+      : `<div>${data.lines.map((line,i)=>renderLine(i,line)).join('')}${canMultipleLines()?'<button type="button" class="line-add" data-action="add-line">+ Ajouter une ligne</button>':''}<p class="editor-hint"><kbd>Tab</kbd> ou <kbd>Entrée</kbd> crée le maillon suivant. Déplacez les maillons par cliquer-glisser. Le résultat peut être long.</p><div class="term-legend"><span class="legend-reference">Terme de chaîne de référence</span><span class="legend-existing">Terme existant (hors chaîne de référence)</span><span class="legend-new">Nouveau terme</span><span class="legend-ia">Suggestion IA *</span><small>Catégories basées sur les exemples de la PoC, sans référentiel MDM.</small></div></div>`;
     return `<section class="card type-editor type-editor-active"><div class="card-head type-editor-head"><span>${esc(state.indexationType)} <small class="editing-badge">En cours</small></span><div class="edit-header-actions"><button class="plain-btn history-btn" type="button" data-action="history-undo" title="Annuler (Ctrl+Z)" ${undoStack.length?'':'disabled'}>↶ Annuler</button><button class="plain-btn history-btn" type="button" data-action="history-redo" title="Rétablir (Ctrl+Y)" ${redoStack.length?'':'disabled'}>↷ Rétablir</button><button class="tiny-icon-btn" type="button" data-action="clear-result" title="Effacer l'indexation">×</button></div></div><div class="editor-area">${body}</div></section>`;
   }
   function nextTerms(line=state.indexation.activeLine,position=null){
