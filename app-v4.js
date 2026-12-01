@@ -718,7 +718,7 @@
   }
   function attachFile(file){if(!file)return;state.fileName=file.name;render();toast('Fichier sélectionné pour la démonstration. Il ne sera pas lu ni transmis.');}
   function saveDraft(){if(saveSnapshot('brouillon')){state.status='brouillon';showModal('Brouillon sauvegardé',"Le travail d’indexation est enregistré dans ce navigateur à titre de démonstration. Il reste en attente de validation et n'est pas actif. La fonction « Modifier une indexation » n’est pas encore disponible.");}}
-  function saveFinal(){if(!resultText()){toast('Résultat vide. Revenez à Indexation.');return;}if(pendingApprovals().length){toast('Confirmez chaque nouveau terme et suggestion IA avant de sauvegarder.');return;}if(saveSnapshot('sauvegardé')){const flagged=hasAi()||newTerms().length>0;showModal('Travail sauvegardé',flagged?"Travail sauvegardé pour cette simulation. Termes nouveaux et suggestions IA confirmés. Aucun enregistrement dans MDM.":"Travail sauvegardé pour cette simulation. Aucun enregistrement dans MDM.",()=>clearWork());}}
+  function saveFinal(){if(!resultText()){toast('Résultat vide. Revenez à Indexation.');return;}if(pendingApprovals().length){toast('Confirmez chaque nouveau terme et suggestion IA avant de sauvegarder.');return;}if(saveSnapshot('sauvegardé')){const flagged=hasAi()||newTerms().length>0;showModal('Travail sauvegardé',flagged?"Travail sauvegardé pour cette simulation. Termes concernés confirmés. Aucun enregistrement dans MDM.":"Travail sauvegardé pour cette simulation. Aucun enregistrement dans MDM.",()=>clearWork());}}
 
   // Navigation et actions d'édition.
   document.addEventListener('click',event=>{
