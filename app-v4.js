@@ -201,12 +201,6 @@
       R01_LABEL+'\n'+R01_TEXT+'\n\n'+
       (locked?locked+' chaîne(s) de référence protégée(s) dans le résultat.':'Aucune chaîne de référence protégée dans le résultat actuel.'));
   }
-  function verifyRules(){
-    const issues=ruleIssues();
-    showModal('Vérification des règles',issues.length
-      ? 'R01 non respectée pour '+issues.map(i=>'la ligne '+(i+1)).join(', ')+'. Vérifiez les maillons fixes.'
-      : 'R01 respectée. Aucun ordre de référence modifié.');
-  }
 
   let toastTimer=null;
   let dragInfo=null;
@@ -452,7 +446,7 @@
     const body=data.format==='text'
       ? `<textarea class="free-text" id="freeText" data-free-text spellcheck="true" lang="${esc(spellingLanguage())}" autocapitalize="sentences" placeholder="Saisissez l'objet ou choisissez une proposition de texte…">${esc(data.text)}</textarea><p class="editor-hint">Texte libre : une seule réponse finale.</p>`
       : `<div>${data.lines.map((line,i)=>renderLine(i,line)).join('')}${canMultipleLines()?'<button type="button" class="line-add" data-action="add-line">+ Ajouter une ligne</button>':''}<p class="editor-hint"><kbd>Tab</kbd> ou <kbd>Entrée</kbd> crée le maillon suivant. Déplacez les maillons par cliquer-glisser. Le résultat peut être long.</p><div class="term-legend"><span class="legend-reference">Terme de chaîne de référence</span><span class="legend-existing">Terme existant (hors chaîne de référence)</span><span class="legend-new">Nouveau terme</span><span class="legend-ia">Suggestion IA *</span><small>Catégories basées sur les exemples de la PoC, sans référentiel MDM.</small></div></div>`;
-    return `<section class="card type-editor type-editor-active"><div class="card-head type-editor-head"><span>${esc(state.indexationType)} <small class="editing-badge">En cours</small> ${ruleStatusHint()}</span><div class="edit-header-actions"><button type="button" class="rules-flag-btn" data-action="rules-list" title="Afficher les règles d’indexation">🚩 Règles</button><button type="button" class="rules-check-btn" data-action="rules-verify" title="Vérifier la conformité aux règles">✓ Vérifier</button><button class="plain-btn history-btn" type="button" data-action="history-undo" title="Annuler (Ctrl+Z)" ${undoStack.length?'':'disabled'}>↶ Annuler</button><button class="plain-btn history-btn" type="button" data-action="history-redo" title="Rétablir (Ctrl+Y)" ${redoStack.length?'':'disabled'}>↷ Rétablir</button><button class="tiny-icon-btn" type="button" data-action="clear-result" title="Effacer l'indexation">×</button></div></div><div class="editor-area">${body}</div></section>`;
+    return `<section class="card type-editor type-editor-active"><div class="card-head type-editor-head"><span>${esc(state.indexationType)} <small class="editing-badge">En cours</small> ${ruleStatusHint()}</span><div class="edit-header-actions"><button type="button" class="rules-flag-btn" data-action="rules-list" title="Afficher les règles d’indexation">🚩 Règles</button><button class="plain-btn history-btn" type="button" data-action="history-undo" title="Annuler (Ctrl+Z)" ${undoStack.length?'':'disabled'}>↶ Annuler</button><button class="plain-btn history-btn" type="button" data-action="history-redo" title="Rétablir (Ctrl+Y)" ${redoStack.length?'':'disabled'}>↷ Rétablir</button><button class="tiny-icon-btn" type="button" data-action="clear-result" title="Effacer l'indexation">×</button></div></div><div class="editor-area">${body}</div></section>`;
   }
   function nextTerms(line=state.indexation.activeLine,position=null){
     const arr=getLine(line).filter(x=>x.trim());const idx=position===null?arr.length:position;
@@ -514,7 +508,11 @@
     const list=count?items.map(item=>{
       const location=item.index<0?'Texte libre':canMultipleLines()
         ?'Ligne '+(item.line+1)+' · Maillon '+(item.index+1):'Maillon '+(item.index+1);
+      const approvalKey=kind+':'+item.term.trim();
       return '<div class="review-check-term">' +
+        '<input type="checkbox" class="review-term-approve" data-term-approval="'+esc(approvalKey)+'" '+
+        (state.termApprovals?.[approvalKey]?'checked':'')+
+        ' aria-label="Confirmer le terme : '+esc(item.term)+'" title="Confirmer ce terme">' +
         '<div class="review-check-term-copy"><span class="review-check-term-text" title="'+esc(item.term)+'">'+esc(item.term)+'</span>' +
         '<small>'+location+'</small></div>' +
         '<button type="button" class="review-edit-term" data-action="review-edit-term" data-line="'+item.line+
@@ -559,33 +557,13 @@
   function pendingApprovals(){
     return approvalItems().filter(item=>!state.termApprovals?.[item.key]);
   }
-  function renderApprovalPanel(){
-    const items=approvalItems(),pending=pendingApprovals().length;
-    return '<section id="termApprovalPanel" class="review-approval-panel" aria-label="Confirmation des termes nouveaux et des suggestions IA">'+
-      '<div class="review-approval-title"><strong>Confirmation obligatoire</strong>'+
-      '<small id="approvalCounter">'+(items.length-pending)+' / '+items.length+' confirmé(s)</small></div>'+
-      (items.length
-        ?'<p class="review-approval-note">Cochez chaque terme nouveau ou proposé par l’IA avant de sauvegarder.</p>'+
-        items.map(item=>'<label class="review-approval-row">'+
-          '<input type="checkbox" data-term-approval="'+esc(item.key)+'" '+
-            (state.termApprovals?.[item.key]?'checked':'')+'>'+
-          '<span class="review-approval-label">'+
-            '<span class="review-approval-origin">'+(item.kind==='ia'?'Suggestion IA (*)':'Nouveau terme')+'</span>'+
-            '<strong>'+esc(item.term)+'</strong></span></label>').join('')
-        :'<p class="review-approval-empty">Aucun terme nouveau ni proposition IA à confirmer.</p>')+
-      '<small class="review-approval-status" id="approvalStatus">'+
-        (pending?'Veuillez confirmer les '+pending+' terme(s) restant(s).':'Tous les termes concernés sont confirmés.')+
-      '</small></section>';
-  }
   function updateApprovalUI(){
-    const all=approvalItems(),missing=pendingApprovals();
-    const counter=$('#approvalCounter'), status=$('#approvalStatus');
-    if(counter)counter.textContent=(all.length-missing.length)+' / '+all.length+' confirmé(s)';
-    if(status)status.textContent=missing.length
-      ? 'Veuillez confirmer les '+missing.length+' terme(s) restant(s).'
-      : 'Tous les termes concernés sont confirmés.';
+    const remaining=pendingApprovals().length;
     const save=$('[data-action="final-save"]');
-    if(save){save.disabled=missing.length>0;save.title=missing.length?'Confirmez les nouveaux termes et les suggestions IA avant de sauvegarder.':'';}
+    if(save){
+      save.disabled=remaining>0;
+      save.title=remaining?'Confirmez les nouveaux termes et les suggestions IA avant de sauvegarder.':'';
+    }
   }
   function ruleReviewRow(){
     if(isFreeText()||!ensureLocks().some(Boolean)&&!state.ruleOverrides?.length)return '';
@@ -618,7 +596,6 @@
             ${reviewCheck('new',freshEntries)}
             ${reviewCheck('ia',aiEntries)}
             ${ruleReviewRow()}
-            ${renderApprovalPanel()}
           </div>
           <div class="review-check-footnote">Contrôles sur vocabulaire fictif. Référentiel MDM non connecté.</div>
         </section>
@@ -742,7 +719,6 @@
       case 'history-undo':historyUndo();break;
       case 'history-redo':historyRedo();break;
       case 'rules-list':listRules();break;
-      case 'rules-verify':verifyRules();break;
       case 'rule-respect':closeRuleDialog();renderEditorPage();break;
       case 'rule-force':forcePendingRule();break;
       case 'clear-result':{
@@ -780,7 +756,15 @@
   });
   document.addEventListener('change',event=>{
     const e=event.target;
-    if(e.dataset.termApproval!==undefined){state.termApprovals??={};state.termApprovals[e.dataset.termApproval]=e.checked;updateApprovalUI();return;}
+    if(e.dataset.termApproval!==undefined){
+      state.termApprovals??={};
+      state.termApprovals[e.dataset.termApproval]=e.checked;
+      $('input[data-term-approval]').forEach(box=>{
+        if(box.dataset.termApproval===e.dataset.termApproval)box.checked=e.checked;
+      });
+      updateApprovalUI();
+      return;
+    }
     if(e.dataset.meta)setMeta(e.dataset.meta,e.value);
   });
   document.addEventListener('input',event=>{
