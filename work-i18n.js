@@ -10,7 +10,7 @@
   };
   const n=value=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
-  let activeName="Français",code="fr",dictionary=new Map(),catalog=[],terms=new Map(),reverse=new Map();
+  let activeName="Français",code="fr",dictionary=new Map(),normalizedDictionary=new Map(),terms=new Map(),reverse=new Map();
   let refresh=()=>{},version=0,request=0,baseKeys=null,baseCatalog=null;
   const cache=new Map(),lastText=new WeakMap(),lastAttr=new WeakMap();
   const skipSelector=".term-wrap,.suggestion,.review-check-term-text,.review-line-text,.file-name,.multilingual-preview-term span,.free-text,.review-output-line,.suggestion-column button,.dropdown";
@@ -23,7 +23,7 @@
     if(code==="fr")return String(value??"");
     const {start,core,end}=cleanString(value);
     if(!core)return String(value??"");
-    const exact=dictionary.get(core);
+    const exact=dictionary.get(core)||normalizedDictionary.get(n(core));
     if(exact)return start+exact+end;
     const num=core.match(/^(Ligne|Maillon) (\d+)$/);
     if(num)return start+(dictionary.get(num[1])||num[1])+" "+num[2]+end;
@@ -37,14 +37,18 @@
     if(names.includes(core)){
       try{const dn=new Intl.DisplayNames([code],{type:"language"});return start+dn.of(LANGUAGE_CODES[core])+end;}catch(e){}
     }
-    let composite=core;
+    let composite=core,updated=false;
     const keys=[...dictionary.keys()].filter(k=>k.length>=4).sort((a,b)=>b.length-a.length);
-    // Construction de libellés, ex. « Indicateurs (Préexamen) ».
+    // Construction de libellés composés (variantes d'apostrophe incluses).
     for(const key of keys){
-      if(!composite.includes(key))continue;
-      composite=composite.split(key).join(dictionary.get(key));
+      const variants=[key,key.replace(/'/g,"’"),key.replace(/’/g,"'")];
+      for(const form of new Set(variants)){
+        if(!composite.includes(form))continue;
+        composite=composite.split(form).join(dictionary.get(key));
+        updated=true;
+      }
     }
-    return start+composite+end;
+    return start+(updated?composite:core)+end;
   }
   function workLabel(value){
     const text=String(value??"");
@@ -121,7 +125,7 @@
     activeName=LANGUAGE_CODES[name]?name:"Français";
     code=LANGUAGE_CODES[activeName];
     const epoch=++request;
-    if(code==="fr"){dictionary=new Map();terms=new Map();reverse=new Map();apply();refresh();return;}
+    if(code==="fr"){dictionary=new Map();normalizedDictionary=new Map();terms=new Map();reverse=new Map();apply();refresh();return;}
     try{
       if(!baseKeys){
         const r=await fetch("./ui/base.json");
@@ -145,6 +149,7 @@
       if(epoch!==request)return;
       const entry=cache.get(code);
       dictionary=new Map(baseKeys.map((key,i)=>[key,entry.uiData.values[i]]).filter(item=>!!item[1]));
+      normalizedDictionary=new Map([...dictionary].map(([key,value])=>[n(key),value]));
       terms=new Map();reverse=new Map();
       for(const row of baseCatalog){
         const value=entry.termData.translations?.[row.id];
@@ -156,7 +161,7 @@
     }catch(error){
       if(epoch!==request)return;
       // Une traduction absente ne doit jamais interrompre le travail d'indexation.
-      dictionary=new Map();terms=new Map();reverse=new Map();apply();refresh();
+      dictionary=new Map();normalizedDictionary=new Map();terms=new Map();reverse=new Map();apply();refresh();
       console.warn("MDM: traduction non disponible pour "+activeName,error);
     }
   }
