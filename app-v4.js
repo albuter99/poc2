@@ -497,13 +497,17 @@
     return state.indexation.lines.flatMap((terms,line)=>
       terms.map((term,index)=>({term,line,index})).filter(item=>termKind(item.term)===kind));
   }
-  function reviewCheck(kind,items){
-    const isNew=kind==='new';
-    const heading=isNew?'Nouveau terme':'Suggestion intelligente (*)';
+  function reviewStatus(kind,items){
     const count=items.length;
-    const small=isNew?(count?count+' à vérifier':'Aucun terme nouveau')
-      :(count?count+' suggestion'+(count>1?'s':'')+' IA':'Aucune suggestion IA');
-    const empty=isNew?'Aucun nouveau terme détecté dans les exemples de la PoC.'
+    const pending=items.filter(item=>!state.termApprovals?.[kind+':'+item.term.trim()]).length;
+    const empty=kind==='new'?'Aucun terme nouveau':'Aucune suggestion IA';
+    const small=!count?empty:pending?pending+' à vérifier':count+' confirmé'+(count>1?'s':'');
+    return {count,pending,small,label:!count?'OK':pending?'À vérifier':'Conforme'};
+  }
+  function reviewCheck(kind,items){
+    const heading=kind==='new'?'Nouveau terme':'Suggestion intelligente (*)';
+    const {count,pending,small,label}=reviewStatus(kind,items);
+    const empty=kind==='new'?'Aucun nouveau terme détecté dans les exemples de la PoC.'
       :'Aucune suggestion IA retenue dans le résultat.';
     const list=count?items.map(item=>{
       const location=item.index<0?'Texte libre':canMultipleLines()
@@ -519,11 +523,11 @@
         '" data-index="'+item.index+'" aria-label="Modifier le maillon : '+esc(item.term)+
         '" title="Revenir au maillon et le modifier">✎ Modifier</button></div>';
     }).join(''):'<p class="review-no-terms">'+empty+'</p>';
-    return '<details class="review-check-detail">' +
+    return '<details class="review-check-detail" data-review-kind="'+kind+'">' +
       '<summary class="review-check-row" aria-label="'+heading+' : afficher les détails">' +
-        '<span class="check-dot '+(count?'review-caution':'')+'">'+(count?'!':'✓')+'</span>' +
-        '<span class="review-check-copy"><strong>'+heading+'</strong><small>'+small+'</small></span>' +
-        '<span class="review-check-state '+(count?'needs-review':'')+'">'+(count?'À vérifier':'OK')+'</span>' +
+        '<span class="check-dot '+(pending?'review-caution':'')+'" data-review-dot>'+(pending?'!':'✓')+'</span>' +
+        '<span class="review-check-copy"><strong>'+heading+'</strong><small data-review-small>'+small+'</small></span>' +
+        '<span class="review-check-state '+(pending?'needs-review':'')+'" data-review-state>'+label+'</span>' +
         '<span class="review-check-chevron" aria-hidden="true">⌄</span>' +
       '</summary><div class="review-check-expanded">'+list+'</div></details>';
   }
@@ -563,6 +567,18 @@
     if(save){
       save.disabled=remaining>0;
       save.title=remaining?'Confirmez les nouveaux termes et les suggestions IA avant de sauvegarder.':'';
+    }
+    // Mettre à jour uniquement les indicateurs : les listes ouvertes restent ouvertes.
+    for(const kind of ['new','ia']){
+      const details=$('[data-review-kind="'+kind+'"]');
+      if(!details)continue;
+      const {pending,small,label}=reviewStatus(kind,reviewEntries(kind));
+      const dot=$('[data-review-dot]',details);
+      const summary=$('[data-review-small]',details);
+      const status=$('[data-review-state]',details);
+      if(dot){dot.textContent=pending?'!':'✓';dot.classList.toggle('review-caution',pending>0);}
+      if(summary)summary.textContent=small;
+      if(status){status.textContent=label;status.classList.toggle('needs-review',pending>0);}
     }
   }
   function ruleReviewRow(){
