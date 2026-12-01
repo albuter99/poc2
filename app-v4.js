@@ -759,7 +759,7 @@
     if(e.dataset.termApproval!==undefined){
       state.termApprovals??={};
       state.termApprovals[e.dataset.termApproval]=e.checked;
-      $('input[data-term-approval]').forEach(box=>{
+      document.querySelectorAll('input[data-term-approval]').forEach(box=>{
         if(box.dataset.termApproval===e.dataset.termApproval)box.checked=e.checked;
       });
       updateApprovalUI();
