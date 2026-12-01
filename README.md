@@ -31,6 +31,13 @@ Les champs de « Métadonnées de l'affaire » sont modifiables avant la sélect
 
 Les cartes « Travail d'indexation », « Document » et « Métadonnées de l'affaire » reprennent les mêmes composants visuels et la même structure de champs que dans Indexation, avec contenu éventuellement défilant dans une carte en cas de manque de hauteur. Le message final rappelle brièvement qu'il s'agit d'une simulation et qu'aucun enregistrement n'est effectué dans MDM.
 
+## Changements du 1er décembre 2026
+
+- **Travail d'indexation** : le champ « Langue du document » et le texte d'aide « Le choix du document est limité par le type d’indexation sélectionné » sont retirés. Les règles fonctionnelles de correspondance document/type continuent de s'appliquer.
+- **Règles** : deux boutons dans Indexation, « 🚩 Règles » pour afficher les règles disponibles (R01 aujourd'hui) et « ✓ Vérifier » pour contrôler le résultat en cours.
+- **R01, chaînes de référence** : lorsqu'une suggestion « Chaîne de référence » est appliquée, tous ses maillons initiaux sont fixes et conservent leur ordre et leur position. Les maillons ajoutés ensuite sont libres. La règle s'applique à l'édition, au remplacement, à la suppression, au déplacement et à l'effacement. Les lignes multiples disposent de verrous indépendants. Une modification qui enfreint la règle ouvre un dialogue de style rétro avec « Respecter la règle » (annuler la modification) et « Forcer la règle » (appliquer l'exception). Les exceptions sont enregistrées dans la copie locale et signalées en Révision. L'historique Annuler/Rétablir conserve les verrous.
+- **Révision, confirmation obligatoire** : chaque nouveau terme et suggestion IA (*) présente dans le résultat doit être confirmée par une case à cocher. Tant qu'une confirmation manque, « Sauvegarder » reste désactivé et l'enregistrement est également bloqué par le code. Une modification du libellé invalide sa confirmation précédente. En l'absence de termes nouveaux/IA, aucune confirmation n'est exigée. Cette confirmation n'est pas une validation métier dans MDM.
+
 ## Limites explicites
 
 - **Confidentialité de l'orthographe** : la PoC n'appelle aucun service correcteur externe, mais certains navigateurs disposent d'un mode « correction orthographique améliorée » qui peut transmettre le texte à l'éditeur du navigateur. Pour des documents institutionnels sensibles, activer uniquement la vérification locale de base et suivre les paramètres de sécurité autorisés.
