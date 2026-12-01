@@ -1,0 +1,195 @@
+{
+  "schema": "poc2-translations-v1",
+  "source": "fr",
+  "status": "PROPOSED_NOT_VALIDATED",
+  "terms": [
+    {
+      "id": "T001",
+      "fr": "Droit de l'Union européenne"
+    },
+    {
+      "id": "T002",
+      "fr": "Recours en annulation"
+    },
+    {
+      "id": "T003",
+      "fr": "Recevabilité"
+    },
+    {
+      "id": "T004",
+      "fr": "Intérêt à agir"
+    },
+    {
+      "id": "T005",
+      "fr": "Renvoi préjudiciel"
+    },
+    {
+      "id": "T006",
+      "fr": "Compétence juridictionnelle"
+    },
+    {
+      "id": "T007",
+      "fr": "Interprétation"
+    },
+    {
+      "id": "T008",
+      "fr": "Principe de proportionnalité"
+    },
+    {
+      "id": "T009",
+      "fr": "Délai de recours"
+    },
+    {
+      "id": "T010",
+      "fr": "Obligation de motivation"
+    },
+    {
+      "id": "T011",
+      "fr": "Protection juridictionnelle effective"
+    },
+    {
+      "id": "T012",
+      "fr": "Contrôle juridictionnel"
+    },
+    {
+      "id": "T013",
+      "fr": "Liberté de prestation de services"
+    },
+    {
+      "id": "T014",
+      "fr": "Droits fondamentaux"
+    },
+    {
+      "id": "T015",
+      "fr": "Application du droit de l'Union"
+    },
+    {
+      "id": "T016",
+      "fr": "Champ d’application du règlement"
+    },
+    {
+      "id": "T017",
+      "fr": "Conditions de recevabilité"
+    },
+    {
+      "id": "T018",
+      "fr": "Décision attaquée"
+    },
+    {
+      "id": "T019",
+      "fr": "Juridiction de renvoi"
+    },
+    {
+      "id": "T020",
+      "fr": "Marché intérieur"
+    },
+    {
+      "id": "T021",
+      "fr": "Mesures provisoires"
+    },
+    {
+      "id": "T022",
+      "fr": "Contrôle de légalité"
+    },
+    {
+      "id": "T023",
+      "fr": "Responsabilité des États membres"
+    },
+    {
+      "id": "T024",
+      "fr": "Annulation"
+    },
+    {
+      "id": "T025",
+      "fr": "Acte attaqué"
+    },
+    {
+      "id": "T026",
+      "fr": "Moyens du recours"
+    },
+    {
+      "id": "T027",
+      "fr": "Examen des moyens"
+    },
+    {
+      "id": "T028",
+      "fr": "Proportionnalité"
+    },
+    {
+      "id": "T029",
+      "fr": "Compétence"
+    },
+    {
+      "id": "T030",
+      "fr": "Sécurité juridique"
+    },
+    {
+      "id": "T031",
+      "fr": "Égalité de traitement"
+    },
+    {
+      "id": "T032",
+      "fr": "Protection des données"
+    },
+    {
+      "id": "T033",
+      "fr": "Application du règlement"
+    },
+    {
+      "id": "T034",
+      "fr": "Règles de preuve"
+    },
+    {
+      "id": "T035",
+      "fr": "Droits de la défense"
+    },
+    {
+      "id": "T036",
+      "fr": "Légalité de la décision"
+    },
+    {
+      "id": "T037",
+      "fr": "Effet direct"
+    },
+    {
+      "id": "T038",
+      "fr": "Procédure devant le Tribunal"
+    },
+    {
+      "id": "T039",
+      "fr": "Libre circulation"
+    },
+    {
+      "id": "T040",
+      "fr": "Droit de la concurrence"
+    },
+    {
+      "id": "T041",
+      "fr": "Protection du consommateur"
+    },
+    {
+      "id": "T042",
+      "fr": "Propriété intellectuelle"
+    },
+    {
+      "id": "T043",
+      "fr": "Marque de l'Union européenne"
+    },
+    {
+      "id": "T044",
+      "fr": "Procédure juridictionnelle"
+    },
+    {
+      "id": "T045",
+      "fr": "Motivation de la décision"
+    },
+    {
+      "id": "T046",
+      "fr": "Recours"
+    },
+    {
+      "id": "T047",
+      "fr": "Droit de l’environnement"
+    }
+  ]
+}
