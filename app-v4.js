@@ -558,10 +558,10 @@
       return label+terms.map((term,index)=>{
         const translated=previewTranslation(term,code,data);
         return '<div class="multilingual-preview-pair">'+
-          '<div class="multilingual-preview-term"><small>Maillon '+(index+1)+'</small><span lang="'+esc(I18N.code)+'">'+esc(I18N.workLabel(term))+'</span></div>'+
+          '<div class="multilingual-preview-term"><small>Maillon '+(index+1)+'</small><span class="preview-term-value" lang="'+esc(I18N.code)+'">'+esc(I18N.workLabel(term))+'</span></div>'+
           '<div class="multilingual-preview-term '+(translated===null?'multilingual-preview-missing':'')+'">'+
             '<small>'+(translated===null?'Non disponible':code==='fr'?'Texte original':'Traduction proposée')+'</small>'+
-            '<span lang="'+esc(code)+'">'+(translated===null?'Sans traduction':esc(translated))+'</span></div>'+
+            '<span '+(translated===null?'':'class="preview-term-value" ')+'lang="'+esc(code)+'">'+(translated===null?'Sans traduction':esc(translated))+'</span></div>'+
         '</div>';
       }).join('');
     }).join('');
