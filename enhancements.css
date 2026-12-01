@@ -424,11 +424,6 @@
 /* Adaptation compacte des commandes et repère discret des maillons protégés. */
 .type-editor-head>span:first-child{min-width:0;overflow-wrap:anywhere}
 .edit-main .term-chip.reference-fixed{position:relative}
-.edit-main .term-chip.reference-fixed:after{
-  content:"🔒";position:absolute;top:-8px;right:-4px;
-  font-size:9px;line-height:1;background:#fff;border-radius:4px;padding:1px;
-  pointer-events:none
-}
 @media(max-width:760px){
   .edit-main .type-editor-head{flex-wrap:wrap;gap:5px}
   .edit-main .type-editor-head>.edit-header-actions{max-width:100%;margin-left:auto}
