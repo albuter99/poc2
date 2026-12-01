@@ -535,10 +535,13 @@
       .filter(line=>line.length);
   }
   function previewTranslation(term,language,data){
-    if(language==='fr')return term;
+    // L'aperçu de la langue de travail est identique à ce que l'indexeur saisit.
+    if(language===I18N.code)return I18N.workLabel(term);
     if(isFreeText())return null;
     const kind=termKind(term);
+    // Un nouveau terme dans une langue ne devient pas automatiquement traduit.
     if(kind==='new'||kind==='ia')return null;
+    if(language==='fr')return term;
     const record=previewCatalog?.terms.find(entry=>norm(entry.fr)===norm(term));
     if(!record)return null;
     const value=data?.translations?.[record.id];
@@ -549,13 +552,13 @@
     if(!lines.length)return '<p class="multilingual-preview-placeholder">Aucun résultat d’indexation à prévisualiser.</p>';
     const heading='<div class="multilingual-preview-result-head"><strong>Chaîne d’indexation</strong>'+
       '<span class="multilingual-preview-badge">'+esc(language)+'</span></div>'+
-      '<div class="multilingual-preview-columns"><span>Français (original)</span><span>'+esc(language)+' (aperçu)</span></div>';
+      '<div class="multilingual-preview-columns"><span>'+esc(I18N.ui(state.workLanguage))+' (original)</span><span>'+esc(I18N.ui(language))+' (aperçu)</span></div>';
     const body=lines.map((terms,lineIndex)=>{
       const label=lines.length>1?'<div class="multilingual-preview-line-label">Ligne '+(lineIndex+1)+'</div>':'';
       return label+terms.map((term,index)=>{
         const translated=previewTranslation(term,code,data);
         return '<div class="multilingual-preview-pair">'+
-          '<div class="multilingual-preview-term"><small>Maillon '+(index+1)+'</small><span lang="fr">'+esc(term)+'</span></div>'+
+          '<div class="multilingual-preview-term"><small>Maillon '+(index+1)+'</small><span lang="'+esc(I18N.code)+'">'+esc(I18N.workLabel(term))+'</span></div>'+
           '<div class="multilingual-preview-term '+(translated===null?'multilingual-preview-missing':'')+'">'+
             '<small>'+(translated===null?'Non disponible':code==='fr'?'Texte original':'Traduction proposée')+'</small>'+
             '<span lang="'+esc(code)+'">'+(translated===null?'Sans traduction':esc(translated))+'</span></div>'+
