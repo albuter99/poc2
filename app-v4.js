@@ -556,7 +556,7 @@
         return '<div class="multilingual-preview-pair">'+
           '<div class="multilingual-preview-term"><small>Maillon '+(index+1)+'</small><span lang="fr">'+esc(term)+'</span></div>'+
           '<div class="multilingual-preview-term '+(translated===null?'multilingual-preview-missing':'')+'">'+
-            '<small>'+(translated===null?'Non disponible':'Traduction proposée')+'</small>'+
+            '<small>'+(translated===null?'Non disponible':code==='fr'?'Texte original':'Traduction proposée')+'</small>'+
             '<span lang="'+esc(code)+'">'+(translated===null?'Sans traduction':esc(translated))+'</span></div>'+
         '</div>';
       }).join('');
