@@ -551,7 +551,7 @@
       ...reviewEntries('ia').map(x=>({...x,kind:'ia'}))];
     const seen=new Set();
     return items.filter(item=>{
-      item.key=item.kind+':'+norm(item.term);
+      item.key=item.kind+':'+item.term.trim();
       if(seen.has(item.key))return false;
       seen.add(item.key);return true;
     });
