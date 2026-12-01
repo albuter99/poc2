@@ -684,12 +684,15 @@
   }
   function commitTerm(line,index,value){
     const arr=getLine(line), val=value.trim();
-    if(!val)return;
+    if(!val && index>=(fixedPrefix(line)?.length||0))return;
     finishTyping();
-    const next=[...arr];next[index]=val;
-    if(next[index]===arr[index]){renderEditorPage();focusTerm(line,index+1);return;}
+    const next=[...arr];
+    if(val)next[index]=val;
+    else next.splice(index,1);
+    if(JSON.stringify(next)===JSON.stringify(arr)){renderEditorPage();focusTerm(line,index+1);return;}
     guardedAction(line,next,()=>{
-      beforeEdit();arr[index]=val;state.indexation.activeLine=line;renderEditorPage();focusTerm(line,index+1);
+      beforeEdit();state.indexation.lines[line]=next;state.indexation.activeLine=line;
+      renderEditorPage();focusTerm(line,val?index+1:index);
     },'modification du maillon '+(index+1));
   }
   function insertSuggestion(text){beforeEdit();if(isFreeText()){state.indexation.text=(state.indexation.text+' '+text).trim();renderEditorPage();return;}
