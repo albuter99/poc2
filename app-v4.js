@@ -8,6 +8,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim();
   const unique = items => [...new Set(items.filter(Boolean))];
+  const I18N=window.MDM_I18N||{setLanguage:async()=>{},registerRefresh:()=>{},workLabel:x=>x,canonicalLabel:x=>x,translateChain:x=>x,candidates:()=>[],ui:x=>x,apply:()=>{},code:'fr'};
   const choose = (list, value, label='Sélectionner…') => `<option value="" ${!value?'selected':''}>${esc(label)}</option>` + list.map(x=>`<option value="${esc(x)}" ${x===value?'selected':''}>${esc(x)}</option>`).join('');
   const LANGUAGES = [
     'Allemand','Anglais','Bulgare','Croate','Danois','Espagnol','Estonien','Finnois',
@@ -268,7 +269,7 @@
   });}
   function updateType(){resetEditHistory();const allowed=allowedDocs();if(!allowed.includes(state.documentType))state.documentType=docLocked()?allowed[0]:'';state.indexation=isFreeText()?{format:'text',text:''}:defaultData();state.seed=Math.floor(Math.random()*99999);}
   function clearFile(){state.fileName='';fileInput.value='';}
-  function clearWork(){closeRuleDialog();resetEditHistory();caseFilters=emptyCaseFilters();state=newState();clearFile();dialog.hidden=true;render();view.scrollTop=0;}
+  function clearWork(){closeRuleDialog();resetEditHistory();caseFilters=emptyCaseFilters();state=newState();void I18N.setLanguage('Français');clearFile();dialog.hidden=true;render();view.scrollTop=0;}
   function saveSnapshot(status){
     try {
       const previous=JSON.parse(localStorage.getItem('mdm-poc2-work-snapshots-v1')||'[]');
@@ -307,7 +308,7 @@
   }
   function actionButton(label,act,primary=false){return `<button type="button" class="${primary?'primary-btn':'plain-btn'}" data-action="${act}">${label}</button>`;}
   function footerSet(left,mid,right){footer.classList.add('spaced');footer.innerHTML=`<div class="left-actions">${left||''}</div><div class="middle-actions">${mid||''}</div><div class="right-actions">${right||''}</div>`;}
-  function render(){renderChrome();if(state.step===0)renderHome();else if(state.step===1)renderForm();else if(state.step===2)renderEditorPage();else renderReview();}
+  function render(){renderChrome();if(state.step===0)renderHome();else if(state.step===1)renderForm();else if(state.step===2)renderEditorPage();else renderReview();I18N.apply();}
   function renderHome(){
     view.innerHTML=`<div class="page-head"><h1>Travail d'indexation</h1><p>Choisissez une opération.</p></div>
       <div class="home-choice-grid">
@@ -435,7 +436,7 @@
       ${index?'<span class="term-divider">-</span>':''}
       <div class="term-chip ${isEmpty?'input-empty':'term-kind-'+termKind(value)} ${!isEmpty&&index<(fixedPrefix(line)?.length||0)?'reference-fixed':''}" title="${esc(index<(fixedPrefix(line)?.length||0)?'R01 : maillon fixe de chaîne de référence':isEmpty?'':termKindLabel(termKind(value)))}">
         ${isEmpty?'':`<button type="button" class="drag-handle" draggable="true" aria-label="Déplacer le maillon ${index+1}" title="Cliquer-glisser pour réordonner">⠿</button>`}
-        <textarea rows="2" data-term-line="${line}" data-term-index="${index}" aria-label="Ligne ${line+1}, maillon ${index+1}" autocomplete="off" spellcheck="true" lang="${esc(spellingLanguage())}" autocapitalize="sentences" title="Orthographe : clic droit pour les corrections du navigateur" placeholder="${isEmpty?'Terme suivant…':''}">${esc(value)}</textarea>
+        <textarea rows="2" data-term-line="${line}" data-term-index="${index}" aria-label="Ligne ${line+1}, maillon ${index+1}" autocomplete="off" spellcheck="true" lang="${esc(spellingLanguage())}" autocapitalize="sentences" title="Orthographe : clic droit pour les corrections du navigateur" placeholder="${isEmpty?'Terme suivant…':''}">${esc(isEmpty?'':I18N.workLabel(value))}</textarea>
         ${isEmpty?'':`<button type="button" class="remove-term" data-action="remove-term" data-line="${line}" data-index="${index}" title="Supprimer ce terme" aria-label="Supprimer le terme">×</button>`}
       </div><div class="dropdown" hidden></div></div>`;
   }
@@ -473,7 +474,7 @@
   function renderSuggestions(){
     const data=state.indexation;
     const ctx=`<div class="suggest-context">Type : <strong>${esc(state.indexationType)}</strong><br><small>Exemples simulés, sans moteur d'IA connecté</small></div>`;
-    const renderBtns=(values,action,source='')=>values.map(text=>`<button class="suggestion ${text.endsWith('*')?'ai-suggestion':''}" type="button" data-action="${action}" data-source="${esc(source)}" data-value="${esc(text)}">${esc(text)}</button>`).join('');
+    const renderBtns=(values,action,source='')=>values.map(text=>`<button class="suggestion ${text.endsWith('*')?'ai-suggestion':''}" type="button" data-action="${action}" data-source="${esc(source)}" data-value="${esc(text)}">${esc(action==='apply-chain'?I18N.translateChain(text):action==='apply-text'?I18N.ui(text):I18N.workLabel(text))}</button>`).join('');
     if(data.format==='text'){
       const texts=["Objet de la demande relatif à l'interprétation du droit de l'Union.","Examen de la recevabilité du recours dans le contexte de l'affaire.","Question concernant le champ d'application d'un acte de l'Union."];
       const phrases=['Recevabilité du recours','Interprétation du droit de l’Union','Approche complémentaire suggérée par l’IA *'];
@@ -637,7 +638,7 @@
         '<input type="checkbox" class="review-term-approve" data-term-approval="'+esc(approvalKey)+'" '+
         (state.termApprovals?.[approvalKey]?'checked':'')+
         ' aria-label="Confirmer le terme : '+esc(item.term)+'" title="Confirmer ce terme">' +
-        '<div class="review-check-term-copy"><span class="review-check-term-text" title="'+esc(item.term)+'">'+esc(item.term)+'</span>' +
+        '<div class="review-check-term-copy"><span class="review-check-term-text" title="'+esc(I18N.workLabel(item.term))+'">'+esc(I18N.workLabel(item.term))+'</span>' +
         '<small>'+location+'</small></div>' +
         '<button type="button" class="review-edit-term" data-action="review-edit-term" data-line="'+item.line+
         '" data-index="'+item.index+'" aria-label="Modifier le maillon : '+esc(item.term)+
@@ -723,7 +724,7 @@
         <section class="card review-result-card">
           <div class="card-head review-main-heading"><span>Résultat d'indexation</span><span class="review-small-count">${lines.length} ${lines.length===1?'ligne':'lignes'}</span></div>
           <div class="review-output-body">
-          ${lines.length?lines.map((line,i)=>`<div class="review-output-line">${canMultipleLines()?`<span class="review-line-number">${i+1}</span>`:''}<div class="review-line-text">${esc(line)}</div></div>`).join(''):'<p class="review-empty">Aucun résultat renseigné.</p>'}
+          ${lines.length?lines.map((line,i)=>`<div class="review-output-line">${canMultipleLines()?`<span class="review-line-number">${i+1}</span>`:''}<div class="review-line-text">${esc(isFreeText()?line:I18N.translateChain(line))}</div></div>`).join(''):'<p class="review-empty">Aucun résultat renseigné.</p>'}
           </div>
         </section>
         <section class="card review-checks-card">
@@ -774,9 +775,9 @@
   function focusTerm(line,index){const input=$(`[data-term-line="${line}"][data-term-index="${index}"]`);if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length);}}
   function showDropdown(input){const wrap=input.closest('.term-wrap');if(!wrap)return;$$('.dropdown').forEach(x=>{if(x!==$('.dropdown',wrap))x.hidden=true;});const drop=$('.dropdown',wrap);if(!drop)return;
     const line=Number(input.dataset.termLine), idx=Number(input.dataset.termIndex), typed=norm(input.value);
-    const matches=typed?demoSearch(input.value):nextTerms(line,idx).map(term=>({term,approx:false}));
+    const matches=typed?(I18N.candidates(input.value).length?I18N.candidates(input.value):demoSearch(I18N.canonicalLabel(input.value))):nextTerms(line,idx).map(term=>({term,approx:false}));
     const terms=matches.map(item=>item.term);
-    drop.innerHTML=matches.map(({term,approx})=>`<button type="button" class="${term.endsWith('*')?'ai-option':''}" data-action="insert-term" data-line="${line}" data-index="${idx}" data-value="${esc(term)}">${esc(term)}${approx?'<small class="approx-hint">≈ Correction proposée</small>':''}</button>`).join('');
+    drop.innerHTML=matches.map(({term,approx})=>`<button type="button" class="${term.endsWith('*')?'ai-option':''}" data-action="insert-term" data-line="${line}" data-index="${idx}" data-value="${esc(term)}">${esc(I18N.workLabel(term))}${approx?'<small class="approx-hint">≈ Correction proposée</small>':''}</button>`).join('');
     drop.hidden=!matches.length;
     sizeTerm(input);
     // Un menu de prédiction flottant reste accessible sans agrandir la chaîne.
@@ -796,7 +797,7 @@
     }
   }
   function commitTerm(line,index,value){
-    const arr=getLine(line), val=value.trim();
+    const arr=getLine(line), val=I18N.canonicalLabel(value.trim());
     if(!val && index>=(fixedPrefix(line)?.length||0))return;
     finishTyping();
     const next=[...arr];
@@ -830,6 +831,7 @@
     if(key==='indexationType'){state[key]=value;updateType();if(!hasMatter())caseFilters.matter='';}
     else if(key==='jurisdiction'){state[key]=value;if(state.affaire&&currentCase()?.jurisdiction!==value){state.affaire='';updateCase();}caseFilters=emptyCaseFilters();}
     else if(key==='affaire'){state.affaire=value;updateCase();caseFilters=emptyCaseFilters();}
+    else if(key==='workLanguage'){state.workLanguage=value;void I18N.setLanguage(value);}
     else state[key]=value;
     render();
   }
@@ -916,7 +918,7 @@
     if(e.dataset.caseFilter!==undefined){filterCaseField(e.dataset.caseFilter,e.value);return;}
     if(e.dataset.termLine!==undefined){
       startTyping();const line=Number(e.dataset.termLine),i=Number(e.dataset.termIndex);
-      if(i>=(fixedPrefix(line)?.length||0))getLine(line)[i]=e.value;
+      if(i>=(fixedPrefix(line)?.length||0))getLine(line)[i]=I18N.canonicalLabel(e.value);
       state.indexation.activeLine=line;showDropdown(e);refreshSuggestions();updateHistoryButtons();
     }
     if(e.matches('[data-free-text]')){startTyping();state.indexation.text=e.value;updateHistoryButtons();}
@@ -926,7 +928,7 @@
     const e=event.target;
     if(e.dataset.termLine!==undefined){
       const line=Number(e.dataset.termLine),index=Number(e.dataset.termIndex);
-      if(index<(fixedPrefix(line)?.length||0)&&e.value!==getLine(line)[index]){
+      if(index<(fixedPrefix(line)?.length||0)&&I18N.canonicalLabel(e.value)!==getLine(line)[index]){
         commitTerm(line,index,e.value);
         return;
       }
@@ -988,5 +990,6 @@
       $$('.dropdown').forEach(d=>d.hidden=true);
     }
   },true);
+  I18N.registerRefresh(()=>{if(state.workLanguage===I18N.language)render();});
   render();
 })();
