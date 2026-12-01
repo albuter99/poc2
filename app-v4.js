@@ -544,6 +544,59 @@
     input.scrollIntoView?.({block:'center',inline:'nearest'});
   }
 
+
+  // Confirmation obligatoire des termes nouveaux ou proposés par l'IA.
+  function approvalItems(){
+    const items=[...reviewEntries('new').map(x=>({...x,kind:'new'})),
+      ...reviewEntries('ia').map(x=>({...x,kind:'ia'}))];
+    const seen=new Set();
+    return items.filter(item=>{
+      item.key=item.kind+':'+norm(item.term);
+      if(seen.has(item.key))return false;
+      seen.add(item.key);return true;
+    });
+  }
+  function pendingApprovals(){
+    return approvalItems().filter(item=>!state.termApprovals?.[item.key]);
+  }
+  function renderApprovalPanel(){
+    const items=approvalItems(),pending=pendingApprovals().length;
+    return '<section id="termApprovalPanel" class="review-approval-panel" aria-label="Confirmation des termes nouveaux et des suggestions IA">'+
+      '<div class="review-approval-title"><strong>Confirmation obligatoire</strong>'+
+      '<small id="approvalCounter">'+(items.length-pending)+' / '+items.length+' confirmé(s)</small></div>'+
+      (items.length
+        ?'<p class="review-approval-note">Cochez chaque terme nouveau ou proposé par l’IA avant de sauvegarder.</p>'+
+        items.map(item=>'<label class="review-approval-row">'+
+          '<input type="checkbox" data-term-approval="'+esc(item.key)+'" '+
+            (state.termApprovals?.[item.key]?'checked':'')+'>'+
+          '<span class="review-approval-label">'+
+            '<span class="review-approval-origin">'+(item.kind==='ia'?'Suggestion IA (*)':'Nouveau terme')+'</span>'+
+            '<strong>'+esc(item.term)+'</strong></span></label>').join('')
+        :'<p class="review-approval-empty">Aucun terme nouveau ni proposition IA à confirmer.</p>')+
+      '<small class="review-approval-status" id="approvalStatus">'+
+        (pending?'Veuillez confirmer les '+pending+' terme(s) restant(s).':'Tous les termes concernés sont confirmés.')+
+      '</small></section>';
+  }
+  function updateApprovalUI(){
+    const all=approvalItems(),missing=pendingApprovals();
+    const counter=$('#approvalCounter'), status=$('#approvalStatus');
+    if(counter)counter.textContent=(all.length-missing.length)+' / '+all.length+' confirmé(s)';
+    if(status)status.textContent=missing.length
+      ? 'Veuillez confirmer les '+missing.length+' terme(s) restant(s).'
+      : 'Tous les termes concernés sont confirmés.';
+    const save=$('[data-action="final-save"]');
+    if(save){save.disabled=missing.length>0;save.title=missing.length?'Confirmez les nouveaux termes et les suggestions IA avant de sauvegarder.':'';}
+  }
+  function ruleReviewRow(){
+    if(isFreeText()||!ensureLocks().some(Boolean)&&!state.ruleOverrides?.length)return '';
+    const issues=ruleIssues();
+    const forced=state.ruleOverrides?.length||0;
+    return '<div class="review-rule-row '+(issues.length?'rule-not-compliant':'')+'">'+
+      '<span>🚩 R01 · Chaînes de référence</span><strong>'+
+      (issues.length?'Non conforme ('+issues.length+')':forced?'Exception(s) forcée(s) : '+forced:'Conforme')+
+      '</strong></div>';
+  }
+
   function renderReview(){
     const freshEntries=reviewEntries('new');const aiEntries=reviewEntries('ia');const lines=resultLines();
     // Identiques aux cartes d'Indexation : titres, paires label/valeur et ordre.
@@ -564,12 +617,15 @@
           <div class="review-checks-body">
             ${reviewCheck('new',freshEntries)}
             ${reviewCheck('ia',aiEntries)}
+            ${ruleReviewRow()}
+            ${renderApprovalPanel()}
           </div>
           <div class="review-check-footnote">Contrôles sur vocabulaire fictif. Référentiel MDM non connecté.</div>
         </section>
       </div>
     </div>`;
     footerSet(actionButton('Précédent','previous'),actionButton('Sauvegarder','final-save',true),'');
+    updateApprovalUI();
   }
   // Présentation uniquement : les trois familles de suggestions sous la chaîne.
   // Les boutons gardent exactement les actions déjà utilisées par la PoC.
@@ -659,7 +715,7 @@
   }
   function attachFile(file){if(!file)return;state.fileName=file.name;render();toast('Fichier sélectionné pour la démonstration. Il ne sera pas lu ni transmis.');}
   function saveDraft(){if(saveSnapshot('brouillon')){state.status='brouillon';showModal('Brouillon sauvegardé',"Le travail d’indexation est enregistré dans ce navigateur à titre de démonstration. Il reste en attente de validation et n'est pas actif. La fonction « Modifier une indexation » n’est pas encore disponible.");}}
-  function saveFinal(){if(!resultText()){toast('Résultat vide. Revenez à Indexation.');return;}if(saveSnapshot('sauvegardé')){const flagged=hasAi()||newTerms().length>0;showModal('Travail sauvegardé',flagged?"Travail sauvegardé pour cette simulation. Termes nouveaux ou suggestions IA à vérifier. Aucun enregistrement dans MDM.":"Travail sauvegardé pour cette simulation. Aucun enregistrement dans MDM.",()=>clearWork());}}
+  function saveFinal(){if(!resultText()){toast('Résultat vide. Revenez à Indexation.');return;}if(pendingApprovals().length){toast('Confirmez chaque nouveau terme et suggestion IA avant de sauvegarder.');return;}if(saveSnapshot('sauvegardé')){const flagged=hasAi()||newTerms().length>0;showModal('Travail sauvegardé',flagged?"Travail sauvegardé pour cette simulation. Termes nouveaux et suggestions IA confirmés. Aucun enregistrement dans MDM.":"Travail sauvegardé pour cette simulation. Aucun enregistrement dans MDM.",()=>clearWork());}}
 
   // Navigation et actions d'édition.
   document.addEventListener('click',event=>{
@@ -693,7 +749,7 @@
         else clear();
         break;
       }
-      case 'add-line':if(canMultipleLines()){beforeEdit();state.indexation.lines.push([]);ensureLocks().push(null);state.indexation.activeLine=state.indexation.lines.length-1;renderEditorPage();focusTerm(state.indexation.activeLine,0);}break;
+      case 'add-line':if(canMultipleLines()){beforeEdit();const locks=ensureLocks();state.indexation.lines.push([]);locks.push(null);state.indexation.activeLine=state.indexation.lines.length-1;renderEditorPage();focusTerm(state.indexation.activeLine,0);}break;
       case 'remove-line':if(canMultipleLines()&&state.indexation.lines.length>1){
         guardedAction(l,[],()=>{
           beforeEdit();state.indexation.lines.splice(l,1);ensureLocks().splice(l,1);
@@ -719,7 +775,11 @@
       case 'apply-text':replaceLineFromChain(value);break;
     }
   });
-  document.addEventListener('change',event=>{if(event.target.dataset.meta)setMeta(event.target.dataset.meta,event.target.value);});
+  document.addEventListener('change',event=>{
+    const e=event.target;
+    if(e.dataset.termApproval!==undefined){state.termApprovals??={};state.termApprovals[e.dataset.termApproval]=e.checked;updateApprovalUI();return;}
+    if(e.dataset.meta)setMeta(e.dataset.meta,e.value);
+  });
   document.addEventListener('input',event=>{
     const e=event.target;
     if(e.dataset.caseFilter!==undefined){filterCaseField(e.dataset.caseFilter,e.value);return;}
@@ -744,6 +804,7 @@
     if(e.matches('[data-free-text]'))finishTyping();
   });
   document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!ruleDialog.hidden){event.preventDefault();closeRuleDialog();renderEditorPage();return;}
     if(state.step===2&&(event.ctrlKey||event.metaKey)&&!event.altKey){
       const key=event.key.toLowerCase();
       if(key==='z'||key==='y'){
