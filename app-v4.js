@@ -82,8 +82,8 @@
     const d=new Date();const n=x=>String(x).padStart(2,'0');
     return `${d.getFullYear()}-${n(d.getMonth()+1)}-${n(d.getDate())}`;
   }
-  function defaultData(){return {format:'terms',lines:[[]],activeLine:0};}
-  function newState(){return {step:0,maxStep:1,kind:'new',indexationType:'',workLanguage:'Français',jurisdiction:'',documentType:'',affaire:'',fileName:'',date:dayLocal(),year:'',order:'',archetype:'',publishedId:'',usual:'',matter:'',indexation:defaultData(),status:'',seed:Math.floor(Math.random()*99999)};}
+  function defaultData(){return {format:'terms',lines:[[]],locks:[null],activeLine:0};}
+  function newState(){return {step:0,maxStep:1,kind:'new',indexationType:'',workLanguage:'Français',jurisdiction:'',documentType:'',affaire:'',fileName:'',date:dayLocal(),year:'',order:'',archetype:'',publishedId:'',usual:'',matter:'',indexation:defaultData(),ruleOverrides:[],termApprovals:{},status:'',seed:Math.floor(Math.random()*99999)};}
   let state=newState();
   const CASE_FIELDS=['year','order','archetype','publishedId','usual','matter'];
   const emptyCaseFilters=()=>Object.fromEntries(CASE_FIELDS.map(key=>[key,'']));
@@ -91,11 +91,12 @@
   // Historique local des modifications de l'éditeur, indépendant des brouillons MDM.
   const undoStack=[], redoStack=[];
   let typingSnapshot=null;
+  let pendingRule=null;
   function historySnapshot(){
     const data=state.indexation;
     return JSON.stringify(data.format==='text'
       ? {format:'text',text:data.text||''}
-      : {format:'terms',lines:(data.lines||[]).map(line=>[...line])});
+      : {format:'terms',lines:(data.lines||[]).map(line=>[...line]),locks:(data.locks||[]).map(lock=>lock?[...lock]:null)});
   }
   function updateHistoryButtons(){
     const undo=$('[data-action="history-undo"]'),redo=$('[data-action="history-redo"]');
@@ -125,7 +126,7 @@
     const currentLine=state.indexation.activeLine||0;
     state.indexation=data.format==='text'
       ? {format:'text',text:data.text||''}
-      : {format:'terms',lines:data.lines,activeLine:Math.min(currentLine,Math.max(0,data.lines.length-1))};
+      : {format:'terms',lines:data.lines,locks:data.locks||data.lines.map(()=>null),activeLine:Math.min(currentLine,Math.max(0,data.lines.length-1))};
     renderEditorPage();
   }
   function historyUndo(){
@@ -139,6 +140,72 @@
     if(!redoStack.length)return;
     const current=historySnapshot(),next=redoStack.pop();
     undoStack.push(current);restoreHistory(next);
+  }
+
+
+  // R01 : une chaîne de référence conserve ses maillons initiaux et leur position.
+  // Les maillons ajoutés ensuite sont libres. Un forçage est explicite et tracé.
+  const R01_LABEL="R01 · Ordre des maillons de référence";
+  const R01_TEXT="Les maillons provenant d'une chaîne de référence restent fixes, dans leur ordre et à leur position d'origine. Les maillons ajoutés après cette chaîne peuvent être modifiés et réordonnés librement.";
+  function ensureLocks(){
+    const d=state.indexation;
+    if(d.format!=='terms')return [];
+    if(!Array.isArray(d.locks))d.locks=d.lines.map(()=>null);
+    while(d.locks.length<d.lines.length)d.locks.push(null);
+    return d.locks;
+  }
+  function fixedPrefix(line){return ensureLocks()[line]||null;}
+  function referenceInvariant(term){return capitalizeMaillon(String(term??'').trim());}
+  function violatesReference(line,next){
+    const fixed=fixedPrefix(line);
+    return !!fixed&&fixed.some((term,i)=>referenceInvariant(next[i])!==referenceInvariant(term));
+  }
+  function ruleIssues(){
+    if(isFreeText())return [];
+    return state.indexation.lines.flatMap((terms,i)=>violatesReference(i,terms)?[i]:[]);
+  }
+  const ruleDialog=document.createElement('div');
+  ruleDialog.id='ruleDialog';ruleDialog.className='retro-rule-backdrop';ruleDialog.hidden=true;
+  ruleDialog.innerHTML='<div class="retro-rule-window" role="alertdialog" aria-modal="true" aria-labelledby="ruleDialogTitle" aria-describedby="ruleDialogText">'+
+    '<div class="retro-rule-title"><span>🚩 Règle R01</span><button type="button" class="retro-rule-close" data-action="rule-respect" aria-label="Fermer">×</button></div>'+
+    '<div class="retro-rule-body"><span class="retro-rule-warning" aria-hidden="true">!</span>'+
+      '<div><strong id="ruleDialogTitle">Modification d’une chaîne de référence</strong>'+
+      '<p id="ruleDialogText">Cette action modifie les maillons fixes d’une chaîne de référence et enfreint la règle R01. Voulez-vous respecter la règle ou forcer cette modification ?</p></div>'+
+    '</div><div class="retro-rule-actions">'+
+      '<button type="button" class="retro-rule-respect" data-action="rule-respect">Respecter la règle</button>'+
+      '<button type="button" class="retro-rule-force" data-action="rule-force">Forcer la règle</button>'+
+    '</div></div>';
+  document.body.appendChild(ruleDialog);
+  function closeRuleDialog(){ruleDialog.hidden=true;pendingRule=null;}
+  function guardedAction(line,proposed,apply,reason='modification'){
+    if(violatesReference(line,proposed)){
+      pendingRule={apply,line,reason};
+      ruleDialog.hidden=false;
+      $('[data-action="rule-respect"]',ruleDialog)?.focus();
+      return false;
+    }
+    apply();return true;
+  }
+  function forcePendingRule(){
+    if(!pendingRule)return;
+    const {apply,line,reason}=pendingRule;
+    closeRuleDialog();
+    apply();
+    state.ruleOverrides??=[];
+    state.ruleOverrides.push({line,reason,at:new Date().toISOString()});
+    toast('Règle R01 forcée. L’exception est signalée dans la révision.');
+  }
+  function listRules(){
+    const locked=ensureLocks().filter(Boolean).length;
+    showModal('🚩 Règles d’indexation',
+      R01_LABEL+'\n'+R01_TEXT+'\n\n'+
+      (locked?locked+' chaîne(s) de référence protégée(s) dans le résultat.':'Aucune chaîne de référence protégée dans le résultat actuel.'));
+  }
+  function verifyRules(){
+    const issues=ruleIssues();
+    showModal('Vérification des règles',issues.length
+      ? 'R01 non respectée pour '+issues.map(i=>'la ligne '+(i+1)).join(', ')+'. Vérifiez les maillons fixes.'
+      : 'R01 respectée. Aucun ordre de référence modifié.');
   }
 
   let toastTimer=null;
@@ -199,7 +266,7 @@
   });}
   function updateType(){resetEditHistory();const allowed=allowedDocs();if(!allowed.includes(state.documentType))state.documentType=docLocked()?allowed[0]:'';state.indexation=isFreeText()?{format:'text',text:''}:defaultData();state.seed=Math.floor(Math.random()*99999);}
   function clearFile(){state.fileName='';fileInput.value='';}
-  function clearWork(){resetEditHistory();caseFilters=emptyCaseFilters();state=newState();clearFile();dialog.hidden=true;render();view.scrollTop=0;}
+  function clearWork(){closeRuleDialog();resetEditHistory();caseFilters=emptyCaseFilters();state=newState();clearFile();dialog.hidden=true;render();view.scrollTop=0;}
   function saveSnapshot(status){
     try {
       const previous=JSON.parse(localStorage.getItem('mdm-poc2-work-snapshots-v1')||'[]');
