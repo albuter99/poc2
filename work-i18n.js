@@ -13,7 +13,7 @@
   let activeName="Français",code="fr",dictionary=new Map(),catalog=[],terms=new Map(),reverse=new Map();
   let refresh=()=>{},version=0,request=0,baseKeys=null,baseCatalog=null;
   const cache=new Map(),lastText=new WeakMap(),lastAttr=new WeakMap();
-  const skipSelector=".term-wrap,.suggestion,.review-check-term-text,.review-line-text,.file-name,.multilingual-preview-pair,.free-text,.review-output-line,.suggestion-column button,.dropdown,.review-check-term-copy,.review-check-term .review-edit-term";
+  const skipSelector=".term-wrap,.suggestion,.review-check-term-text,.review-line-text,.file-name,.multilingual-preview-term span,.free-text,.review-output-line,.suggestion-column button,.dropdown";
   function cleanString(value){
     const text=String(value??"");
     const a=text.match(/^(\s*)([\s\S]*?)(\s*)$/);
