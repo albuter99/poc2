@@ -112,11 +112,11 @@
     const options=root.querySelectorAll?.("select option")||[];
     for(const el of options){
       const text=el.textContent;
-      const translated=ui(el.value&&LANGUAGE_CODES[el.value]?el.value:text);
-      if(text!==translated){
-        if(!el.dataset.frOriginal)el.dataset.frOriginal=text;
-        el.textContent=translated;
-      }
+      // Toujours retraduire le texte FR original, jamais une ancienne traduction.
+      if(el.dataset.frOriginal===undefined)el.dataset.frOriginal=text;
+      const source=el.value&&LANGUAGE_CODES[el.value]?el.value:el.dataset.frOriginal;
+      const translated=ui(source);
+      if(text!==translated)el.textContent=translated;
     }
     if(document.documentElement)document.documentElement.lang=code;
   }
