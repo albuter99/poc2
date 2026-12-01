@@ -10,7 +10,7 @@
   };
   const n=value=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
-  let activeName="Français",code="fr",dictionary=new Map(),normalizedDictionary=new Map(),terms=new Map(),reverse=new Map();
+  let activeName="Français",code="fr",dictionary=new Map(),normalizedDictionary=new Map(),terms=new Map(),reverse=new Map(),aiReverse=new Map();
   let refresh=()=>{},version=0,request=0,baseKeys=null,baseCatalog=null;
   const cache=new Map(),lastText=new WeakMap(),lastAttr=new WeakMap();
   const skipSelector=".term-wrap,.suggestion,.review-check-term-text,.review-line-text,.file-name,.multilingual-preview-term span,.free-text,.review-output-line,.suggestion-column button,.dropdown";
@@ -54,12 +54,12 @@
     const text=String(value??"");
     if(code==="fr"||!terms.size)return text;
     const record=terms.get(n(text));
-    return record?.label||text;
+    return record?.label||(/\*\s*$/.test(text)?ui(text):text);
   }
   function canonicalLabel(value){
     const text=String(value??"");
     if(code==="fr"||!reverse.size)return text;
-    return reverse.get(n(text))||text;
+    return reverse.get(n(text))||aiReverse.get(n(text))||text;
   }
   function candidates(query){
     if(code==="fr"||!terms.size)return [];
@@ -125,7 +125,7 @@
     activeName=LANGUAGE_CODES[name]?name:"Français";
     code=LANGUAGE_CODES[activeName];
     const epoch=++request;
-    if(code==="fr"){dictionary=new Map();normalizedDictionary=new Map();terms=new Map();reverse=new Map();apply();refresh();return;}
+    if(code==="fr"){dictionary=new Map();normalizedDictionary=new Map();terms=new Map();reverse=new Map();aiReverse=new Map();apply();refresh();return;}
     try{
       if(!baseKeys){
         const r=await fetch("./ui/base.json");
@@ -150,7 +150,10 @@
       const entry=cache.get(code);
       dictionary=new Map(baseKeys.map((key,i)=>[key,entry.uiData.values[i]]).filter(item=>!!item[1]));
       normalizedDictionary=new Map([...dictionary].map(([key,value])=>[n(key),value]));
-      terms=new Map();reverse=new Map();
+      terms=new Map();reverse=new Map();aiReverse=new Map();
+      for(const key of baseKeys.filter(item=>/\*\s*$/.test(item)&&!item.startsWith('Suggestion')&&!item.startsWith('*'))){
+        const translated=dictionary.get(key);if(translated)aiReverse.set(n(translated),key);
+      }
       for(const row of baseCatalog){
         const value=entry.termData.translations?.[row.id];
         if(!value)continue;
@@ -161,7 +164,7 @@
     }catch(error){
       if(epoch!==request)return;
       // Une traduction absente ne doit jamais interrompre le travail d'indexation.
-      dictionary=new Map();normalizedDictionary=new Map();terms=new Map();reverse=new Map();apply();refresh();
+      dictionary=new Map();normalizedDictionary=new Map();terms=new Map();reverse=new Map();aiReverse=new Map();apply();refresh();
       console.warn("MDM: traduction non disponible pour "+activeName,error);
     }
   }
