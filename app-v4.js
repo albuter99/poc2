@@ -474,7 +474,7 @@
   function renderSuggestions(){
     const data=state.indexation;
     const ctx=`<div class="suggest-context">Type : <strong>${esc(state.indexationType)}</strong><br><small>Exemples simulés, sans moteur d'IA connecté</small></div>`;
-    const renderBtns=(values,action,source='')=>values.map(text=>`<button class="suggestion ${text.endsWith('*')?'ai-suggestion':''}" type="button" data-action="${action}" data-source="${esc(source)}" data-value="${esc(text)}">${esc(action==='apply-chain'?I18N.translateChain(text):action==='apply-text'?I18N.ui(text):I18N.workLabel(text))}</button>`).join('');
+    const renderBtns=(values,action,source='')=>values.map(text=>`<button class="suggestion ${text.endsWith('*')?'ai-suggestion':''}" type="button" data-action="${action}" data-source="${esc(source)}" data-value="${esc(text)}">${esc(action==='apply-chain'?I18N.translateChain(text):isFreeText()?I18N.ui(text):I18N.workLabel(text))}</button>`).join('');
     if(data.format==='text'){
       const texts=["Objet de la demande relatif à l'interprétation du droit de l'Union.","Examen de la recevabilité du recours dans le contexte de l'affaire.","Question concernant le champ d'application d'un acte de l'Union."];
       const phrases=['Recevabilité du recours','Interprétation du droit de l’Union','Approche complémentaire suggérée par l’IA *'];
@@ -812,7 +812,7 @@
       renderEditorPage();focusTerm(line,val?index+1:index);
     },'modification du maillon '+(index+1));
   }
-  function insertSuggestion(text){beforeEdit();if(isFreeText()){state.indexation.text=(state.indexation.text+' '+text).trim();renderEditorPage();return;}
+  function insertSuggestion(text){beforeEdit();if(isFreeText()){state.indexation.text=(state.indexation.text+' '+I18N.ui(text)).trim();renderEditorPage();return;}
     const d=state.indexation;const arr=activeLine();arr.push(text);renderEditorPage();focusTerm(d.activeLine,arr.length);}
   function replaceLineFromChain(text,source=''){
     if(isFreeText()){beforeEdit();state.indexation.text=text;renderEditorPage();return;}
@@ -899,7 +899,7 @@
       }
       case 'add-suggested-term':insertSuggestion(value);break;
       case 'apply-chain':replaceLineFromChain(value,element.dataset.source);break;
-      case 'apply-text':replaceLineFromChain(value);break;
+      case 'apply-text':replaceLineFromChain(I18N.ui(value));break;
     }
   });
   document.addEventListener('change',event=>{
