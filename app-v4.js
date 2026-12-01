@@ -14,6 +14,14 @@
     'Français','Grec','Hongrois','Irlandais','Italien','Letton','Lituanien','Maltais',
     'Néerlandais','Polonais','Portugais','Roumain','Slovaque','Slovène','Suédois','Tchèque'
   ];
+  // Les 24 langues officielles de l'Union européenne.
+  const PREVIEW_LANGUAGE_CODES = {
+    'Allemand':'de','Anglais':'en','Bulgare':'bg','Croate':'hr','Danois':'da',
+    'Espagnol':'es','Estonien':'et','Finnois':'fi','Français':'fr','Grec':'el',
+    'Hongrois':'hu','Irlandais':'ga','Italien':'it','Letton':'lv','Lituanien':'lt',
+    'Maltais':'mt','Néerlandais':'nl','Polonais':'pl','Portugais':'pt',
+    'Roumain':'ro','Slovaque':'sk','Slovène':'sl','Suédois':'sv','Tchèque':'cs'
+  };
   const INDEXATION_TYPES = [
     'Indicateurs (Préexamen)',
     'Descripteurs (Préexamen)',
@@ -476,8 +484,120 @@
     }
     return `<div class="suggest-body">${ctx}<h3>Terme</h3>${renderBtns(nextTerms(),'add-suggested-term')}<div class="suggest-sep"></div><h3>Chaîne de référence</h3>${renderBtns(chainSamples(REFERENCE_CHAINS),'apply-chain','Chaîne de référence')}<div class="suggest-sep"></div><h3>Chaîne d'indexation</h3>${renderBtns(chainSamples(HISTORICAL_CHAINS),'apply-chain',"Chaîne d'indexation")}<p class="muted-hint">* Suggestion intelligente (IA). Les nouveaux termes nécessitent une vérification.</p></div>`;
   }
+
+  // Aperçu multilingue autonome : aucun changement dans les maillons ni dans MDM.
+  const previewLayer=document.createElement('div');
+  previewLayer.id='multilingualPreview';
+  previewLayer.className='multilingual-preview-layer';
+  previewLayer.hidden=true;
+  let previewSelection='Anglais';
+  let previewCatalog=null;
+  const previewCache=new Map();
+  let previewRequest=0;
+  previewLayer.innerHTML='<button class="multilingual-preview-shade" type="button" data-action="preview-close" aria-label="Fermer l’aperçu"></button>'+
+    '<aside class="multilingual-preview-panel" role="dialog" aria-modal="true" aria-labelledby="multilingualPreviewTitle">'+
+      '<header class="multilingual-preview-header"><div class="multilingual-preview-headline">'+
+        '<span class="multilingual-preview-symbol" aria-hidden="true">文/A</span>'+
+        '<div><h2 id="multilingualPreviewTitle">Aperçu multilingue</h2><small>Chaîne d’indexation · Lecture seule</small></div></div>'+
+        '<button type="button" class="multilingual-preview-close" data-action="preview-close" aria-label="Fermer">×</button>'+
+      '</header>'+
+      '<div class="multilingual-preview-controls">'+
+        '<label for="multilingualPreviewLanguage">Langue de prévisualisation</label>'+
+        '<div class="multilingual-preview-picker"><select id="multilingualPreviewLanguage" data-preview-lang>'+
+          LANGUAGES.map(name=>'<option value="'+esc(name)+'" '+(name===previewSelection?'selected':'')+'>'+esc(name)+'</option>').join('')+
+        '</select><button type="button" class="multilingual-preview-show" data-action="preview-show">Afficher</button></div>'+
+      '</div>'+
+      '<div class="multilingual-preview-result" id="multilingualPreviewResult" aria-live="polite"></div>'+
+      '<footer class="multilingual-preview-footer">Traductions proposées pour la PoC, non validées. Le résultat d’indexation reste inchangé.</footer>'+
+    '</aside>';
+  document.body.appendChild(previewLayer);
+  function openMultilingualPreview(){
+    if(state.step!==2)return;
+    previewLayer.hidden=false;
+    const select=$('#multilingualPreviewLanguage',previewLayer);
+    select.value=previewSelection;
+    $('#multilingualPreviewResult',previewLayer).innerHTML='<p class="multilingual-preview-placeholder">Sélectionnez une langue, puis cliquez sur « Afficher » pour visualiser chaque maillon.</p>';
+    select.focus();
+  }
+  function closeMultilingualPreview(){
+    previewRequest++;
+    previewLayer.hidden=true;
+    $('[data-action="preview-open"]')?.focus();
+  }
+  function previewResultLines(){
+    if(isFreeText()){
+      const text=String(state.indexation.text||'').trim();
+      return text?[[text]]:[];
+    }
+    return state.indexation.lines
+      .map(line=>line.map(term=>String(term||'').trim()).filter(Boolean))
+      .filter(line=>line.length);
+  }
+  function previewTranslation(term,language,data){
+    if(language==='fr')return term;
+    if(isFreeText())return null;
+    const kind=termKind(term);
+    if(kind==='new'||kind==='ia')return null;
+    const record=previewCatalog?.terms.find(entry=>norm(entry.fr)===norm(term));
+    if(!record)return null;
+    const value=data?.translations?.[record.id];
+    return typeof value==='string'&&value.trim()?value.trim():null;
+  }
+  function renderMultilingualPreview(language,code,data){
+    const lines=previewResultLines();
+    if(!lines.length)return '<p class="multilingual-preview-placeholder">Aucun résultat d’indexation à prévisualiser.</p>';
+    const heading='<div class="multilingual-preview-result-head"><strong>Chaîne d’indexation</strong>'+
+      '<span class="multilingual-preview-badge">'+esc(language)+'</span></div>'+
+      '<div class="multilingual-preview-columns"><span>Français (original)</span><span>'+esc(language)+' (aperçu)</span></div>';
+    const body=lines.map((terms,lineIndex)=>{
+      const label=lines.length>1?'<div class="multilingual-preview-line-label">Ligne '+(lineIndex+1)+'</div>':'';
+      return label+terms.map((term,index)=>{
+        const translated=previewTranslation(term,code,data);
+        return '<div class="multilingual-preview-pair">'+
+          '<div class="multilingual-preview-term"><small>Maillon '+(index+1)+'</small><span lang="fr">'+esc(term)+'</span></div>'+
+          '<div class="multilingual-preview-term '+(translated===null?'multilingual-preview-missing':'')+'">'+
+            '<small>'+(translated===null?'Non disponible':'Traduction proposée')+'</small>'+
+            '<span lang="'+esc(code)+'">'+(translated===null?'Sans traduction':esc(translated))+'</span></div>'+
+        '</div>';
+      }).join('');
+    }).join('');
+    return heading+body;
+  }
+  async function displayMultilingualPreview(){
+    const language=previewSelection,code=PREVIEW_LANGUAGE_CODES[language];
+    if(!code)return;
+    const sequence=++previewRequest;
+    const content=$('#multilingualPreviewResult',previewLayer);
+    content.innerHTML='<p class="multilingual-preview-placeholder">Chargement des traductions…</p>';
+    try{
+      let dictionary=null;
+      if(code!=='fr'){
+        if(!previewCatalog){
+          const response=await fetch('./translations/index.json');
+          if(!response.ok)throw Error('catalogue');
+          const payload=await response.json();
+          if(payload.schema!=='poc2-translations-v1'||!Array.isArray(payload.terms)||payload.terms.length!==47)throw Error('catalogue invalide');
+          previewCatalog=payload;
+        }
+        if(!previewCache.has(code)){
+          const response=await fetch('./translations/'+code+'.json');
+          if(!response.ok)throw Error('langue non disponible');
+          const payload=await response.json();
+          if(payload.schema!=='poc2-translations-v1'||payload.language!==code||!payload.translations)throw Error('traductions invalides');
+          previewCache.set(code,payload);
+        }
+        dictionary=previewCache.get(code);
+      }
+      if(previewLayer.hidden||sequence!==previewRequest||language!==previewSelection)return;
+      content.innerHTML=renderMultilingualPreview(language,code,dictionary);
+    }catch(error){
+      if(previewLayer.hidden||sequence!==previewRequest)return;
+      content.innerHTML='<p class="multilingual-preview-error">Impossible de charger les traductions de cette langue. Vérifiez la connexion, puis réessayez.</p>';
+    }
+  }
+
   function renderEditorPage(){
-    view.innerHTML=`<div class="page-head"><h1>Indexation</h1><p>Construisez le résultat terme par terme, ou choisissez une suggestion.</p></div>
+    view.innerHTML=`<div class="page-head multilingual-preview-page-head"><div><h1>Indexation</h1><p>Construisez le résultat terme par terme, ou choisissez une suggestion.</p></div><button type="button" class="multilingual-preview-open" data-action="preview-open" title="Afficher la chaîne dans une autre langue"><span aria-hidden="true">文/A</span> Aperçu multilingue</button></div>
     <div class="edit-grid suggestions-below"><aside class="edit-left">${summaryCards()}</aside><div class="edit-main">${renderMiddle()}</div>
     <aside class="edit-right"><section class="card"><div class="card-head">Suggestions</div><div id="recommendationsContent">${renderSuggestions()}</div></section></aside></div>`;
     positionSuggestionColumns();
@@ -739,6 +859,9 @@
       case 'history-undo':historyUndo();break;
       case 'history-redo':historyRedo();break;
       case 'rules-list':listRules();break;
+      case 'preview-open':openMultilingualPreview();break;
+      case 'preview-show':void displayMultilingualPreview();break;
+      case 'preview-close':closeMultilingualPreview();break;
       case 'rule-respect':closeRuleDialog();renderEditorPage();break;
       case 'rule-force':forcePendingRule();break;
       case 'clear-result':{
@@ -785,6 +908,7 @@
       updateApprovalUI();
       return;
     }
+    if(e.dataset.previewLang!==undefined){previewSelection=e.value;return;}
     if(e.dataset.meta)setMeta(e.dataset.meta,e.value);
   });
   document.addEventListener('input',event=>{
@@ -811,6 +935,7 @@
     if(e.matches('[data-free-text]'))finishTyping();
   });
   document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!previewLayer.hidden){event.preventDefault();closeMultilingualPreview();return;}
     if(event.key==='Escape'&&!ruleDialog.hidden){event.preventDefault();closeRuleDialog();renderEditorPage();return;}
     if(state.step===2&&(event.ctrlKey||event.metaKey)&&!event.altKey){
       const key=event.key.toLowerCase();
