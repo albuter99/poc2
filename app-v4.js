@@ -678,12 +678,16 @@
     if(isFreeText()){beforeEdit();state.indexation.text=text;renderEditorPage();return;}
     const i=state.indexation.activeLine, terms=text.split(/\s+-\s+/).filter(Boolean);
     const isReference=source==='Chaîne de référence';
-    guardedAction(i,terms,()=>{
-      beforeEdit();state.indexation.lines[i]=terms;
-      ensureLocks()[i]=isReference?[...terms]:null;
-      renderEditorPage();
-      toast(isReference?'Chaîne de référence sélectionnée : ses maillons sont fixés.':'Proposition insérée. Elle reste modifiable.');
-    },'remplacement de la chaîne');
+    // Choisir une autre suggestion remplace la sélection précédente.
+    // R01 protège les modifications manuelles, pas le choix d'une nouvelle chaîne.
+    beforeEdit();
+    state.indexation.lines[i]=terms;
+    ensureLocks()[i]=isReference?[...terms]:null;
+    state.ruleOverrides=(state.ruleOverrides||[]).filter(item=>item.line!==i);
+    renderEditorPage();
+    toast(isReference
+      ? 'Chaîne de référence sélectionnée : ses maillons sont fixés.'
+      : 'Chaîne d’indexation sélectionnée. Les maillons sont modifiables.');
   }
   function setMeta(key,value){
     if(!['indexationType','workLanguage','jurisdiction','documentType','affaire'].includes(key))return;
