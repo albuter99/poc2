@@ -83,7 +83,7 @@
     return `${d.getFullYear()}-${n(d.getMonth()+1)}-${n(d.getDate())}`;
   }
   function defaultData(){return {format:'terms',lines:[[]],activeLine:0};}
-  function newState(){return {step:0,maxStep:1,kind:'new',indexationType:'',workLanguage:'Français',jurisdiction:'',documentType:'',documentLanguage:'',affaire:'',fileName:'',date:dayLocal(),year:'',order:'',archetype:'',publishedId:'',usual:'',matter:'',indexation:defaultData(),status:'',seed:Math.floor(Math.random()*99999)};}
+  function newState(){return {step:0,maxStep:1,kind:'new',indexationType:'',workLanguage:'Français',jurisdiction:'',documentType:'',affaire:'',fileName:'',date:dayLocal(),year:'',order:'',archetype:'',publishedId:'',usual:'',matter:'',indexation:defaultData(),status:'',seed:Math.floor(Math.random()*99999)};}
   let state=newState();
   const CASE_FIELDS=['year','order','archetype','publishedId','usual','matter'];
   const emptyCaseFilters=()=>Object.fromEntries(CASE_FIELDS.map(key=>[key,'']));
@@ -265,8 +265,7 @@
           </div></div></section>
           <section class="card"><div class="card-head">Métadonnées du document</div><div class="card-body"><div class="form-grid">
             ${metaRow("Type de document <span class='required'>*</span>",'documentType',`<select id="documentType" data-meta="documentType" ${docLocked()?'disabled':''}>${choose(c,state.documentType)}</select>`)}
-            ${metaRow('Langue du document','documentLanguage',`<select id="documentLanguage" data-meta="documentLanguage">${choose(LANGUAGES,state.documentLanguage)}</select>`)}
-          </div>${state.indexationType&&c.length<9?'<p class="case-help">Le choix du document est limité par le type d’indexation sélectionné.</p>':''}</div></section>
+          </div></div></section>
         </div>
         <section class="card"><div class="card-head">Métadonnées de l'affaire</div><div class="card-body"><div class="form-grid">
           ${metaRow('Affaire','affaire',`<select id="affaire" data-meta="affaire">${choose(possibleCases().map(a=>a.id),state.affaire)}</select>`)}
@@ -282,7 +281,7 @@
   function summaryCards(){
     const kv=(rows)=>`<dl class="facts">${rows.filter(x=>x[1]!==undefined).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v||'—')}</dd>`).join('')}</dl>`;
     return `<section class="card"><div class="card-head">Travail d'indexation</div>${kv([["Type d'indexation",state.indexationType],["Langue du travail d'indexation",state.workLanguage]])}</section>
-      <section class="card"><div class="card-head">Document</div>${kv([['Type de document',state.documentType],['Langue du document',state.documentLanguage],['Fichier',state.fileName]])}</section>
+      <section class="card"><div class="card-head">Document</div>${kv([['Type de document',state.documentType],['Fichier',state.fileName]])}</section>
       <section class="card"><div class="card-head">Affaire</div>${kv([['Juridiction',state.jurisdiction],['Affaire',state.affaire],['Année',state.year],['Ordre',state.order],['Archétype procédural',state.archetype],['Id Publié',state.publishedId],['Nom usuel',state.usual],...(hasMatter()?[['Matière',state.matter]]:[])])}</section>`;
   }
 
@@ -559,7 +558,7 @@
     const d=state.indexation;const arr=activeLine();arr.push(text);renderEditorPage();focusTerm(d.activeLine,arr.length);}
   function replaceLineFromChain(text){beforeEdit();if(isFreeText()){state.indexation.text=text;}else{const i=state.indexation.activeLine;state.indexation.lines[i]=text.split(/\s+-\s+/).filter(Boolean);}renderEditorPage();toast('Proposition insérée. Elle reste modifiable.');}
   function setMeta(key,value){
-    if(!['indexationType','workLanguage','jurisdiction','documentType','documentLanguage','affaire'].includes(key))return;
+    if(!['indexationType','workLanguage','jurisdiction','documentType','affaire'].includes(key))return;
     if(key==='indexationType'){state[key]=value;updateType();if(!hasMatter())caseFilters.matter='';}
     else if(key==='jurisdiction'){state[key]=value;if(state.affaire&&currentCase()?.jurisdiction!==value){state.affaire='';updateCase();}caseFilters=emptyCaseFilters();}
     else if(key==='affaire'){state.affaire=value;updateCase();caseFilters=emptyCaseFilters();}
