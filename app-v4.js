@@ -431,7 +431,7 @@
   function termChip(line,index,value,isEmpty=false){
     return `<div class="term-wrap" data-drag-line="${line}" data-drag-index="${index}">
       ${index?'<span class="term-divider">-</span>':''}
-      <div class="term-chip ${isEmpty?'input-empty':'term-kind-'+termKind(value)}" title="${esc(isEmpty?'':termKindLabel(termKind(value)))}">
+      <div class="term-chip ${isEmpty?'input-empty':'term-kind-'+termKind(value)} ${!isEmpty&&index<(fixedPrefix(line)?.length||0)?'reference-fixed':''}" title="${esc(index<(fixedPrefix(line)?.length||0)?'R01 : maillon fixe de chaîne de référence':isEmpty?'':termKindLabel(termKind(value)))}">
         ${isEmpty?'':`<button type="button" class="drag-handle" draggable="true" aria-label="Déplacer le maillon ${index+1}" title="Cliquer-glisser pour réordonner">⠿</button>`}
         <textarea rows="2" data-term-line="${line}" data-term-index="${index}" aria-label="Ligne ${line+1}, maillon ${index+1}" autocomplete="off" spellcheck="true" lang="${esc(spellingLanguage())}" autocapitalize="sentences" title="Orthographe : clic droit pour les corrections du navigateur" placeholder="${isEmpty?'Terme suivant…':''}">${esc(value)}</textarea>
         ${isEmpty?'':`<button type="button" class="remove-term" data-action="remove-term" data-line="${line}" data-index="${index}" title="Supprimer ce terme" aria-label="Supprimer le terme">×</button>`}
@@ -441,12 +441,18 @@
     const title=canMultipleLines()?`<div class="editor-line-head"><span class="line-number">Ligne ${lineIndex+1}</span><div class="line-actions">${lineIndex>0?`<button type="button" data-action="remove-line" data-line="${lineIndex}">Supprimer la ligne</button>`:''}</div></div>`:'';
     return `<div class="editor-line" data-line="${lineIndex}">${title}<div class="chip-list">${terms.map((t,i)=>termChip(lineIndex,i,t)).join('')}${termChip(lineIndex,terms.length,'',true)}</div></div>`;
   }
+  function ruleStatusHint(){
+    if(isFreeText())return '';
+    const n=ensureLocks().filter(Boolean).length;
+    const broken=ruleIssues().length;
+    return n?'<span class="rule-status '+(broken?'rule-status-broken':'')+'" title="R01 : maillons de référence protégés">'+(broken?'R01 · Règle forcée':'R01 · '+n+' chaîne(s) protégée(s)')+'</span>':'';
+  }
   function renderMiddle(){
     const data=state.indexation;
     const body=data.format==='text'
       ? `<textarea class="free-text" id="freeText" data-free-text spellcheck="true" lang="${esc(spellingLanguage())}" autocapitalize="sentences" placeholder="Saisissez l'objet ou choisissez une proposition de texte…">${esc(data.text)}</textarea><p class="editor-hint">Texte libre : une seule réponse finale.</p>`
       : `<div>${data.lines.map((line,i)=>renderLine(i,line)).join('')}${canMultipleLines()?'<button type="button" class="line-add" data-action="add-line">+ Ajouter une ligne</button>':''}<p class="editor-hint"><kbd>Tab</kbd> ou <kbd>Entrée</kbd> crée le maillon suivant. Déplacez les maillons par cliquer-glisser. Le résultat peut être long.</p><div class="term-legend"><span class="legend-reference">Terme de chaîne de référence</span><span class="legend-existing">Terme existant (hors chaîne de référence)</span><span class="legend-new">Nouveau terme</span><span class="legend-ia">Suggestion IA *</span><small>Catégories basées sur les exemples de la PoC, sans référentiel MDM.</small></div></div>`;
-    return `<section class="card type-editor type-editor-active"><div class="card-head type-editor-head"><span>${esc(state.indexationType)} <small class="editing-badge">En cours</small></span><div class="edit-header-actions"><button class="plain-btn history-btn" type="button" data-action="history-undo" title="Annuler (Ctrl+Z)" ${undoStack.length?'':'disabled'}>↶ Annuler</button><button class="plain-btn history-btn" type="button" data-action="history-redo" title="Rétablir (Ctrl+Y)" ${redoStack.length?'':'disabled'}>↷ Rétablir</button><button class="tiny-icon-btn" type="button" data-action="clear-result" title="Effacer l'indexation">×</button></div></div><div class="editor-area">${body}</div></section>`;
+    return `<section class="card type-editor type-editor-active"><div class="card-head type-editor-head"><span>${esc(state.indexationType)} <small class="editing-badge">En cours</small> ${ruleStatusHint()}</span><div class="edit-header-actions"><button type="button" class="rules-flag-btn" data-action="rules-list" title="Afficher les règles d’indexation">🚩 Règles</button><button type="button" class="rules-check-btn" data-action="rules-verify" title="Vérifier la conformité aux règles">✓ Vérifier</button><button class="plain-btn history-btn" type="button" data-action="history-undo" title="Annuler (Ctrl+Z)" ${undoStack.length?'':'disabled'}>↶ Annuler</button><button class="plain-btn history-btn" type="button" data-action="history-redo" title="Rétablir (Ctrl+Y)" ${redoStack.length?'':'disabled'}>↷ Rétablir</button><button class="tiny-icon-btn" type="button" data-action="clear-result" title="Effacer l'indexation">×</button></div></div><div class="editor-area">${body}</div></section>`;
   }
   function nextTerms(line=state.indexation.activeLine,position=null){
     const arr=getLine(line).filter(x=>x.trim());const idx=position===null?arr.length:position;
@@ -620,10 +626,29 @@
       drop.style.left='';drop.style.top='';drop.style.width='';
     }
   }
-  function commitTerm(line,index,value){const d=state.indexation;const arr=getLine(line);if(!value.trim())return;finishTyping();if(arr[index]!==value.trim())beforeEdit();arr[index]=value.trim();d.activeLine=line;renderEditorPage();focusTerm(line,index+1);}
+  function commitTerm(line,index,value){
+    const arr=getLine(line), val=value.trim();
+    if(!val)return;
+    finishTyping();
+    const next=[...arr];next[index]=val;
+    if(next[index]===arr[index]){renderEditorPage();focusTerm(line,index+1);return;}
+    guardedAction(line,next,()=>{
+      beforeEdit();arr[index]=val;state.indexation.activeLine=line;renderEditorPage();focusTerm(line,index+1);
+    },'modification du maillon '+(index+1));
+  }
   function insertSuggestion(text){beforeEdit();if(isFreeText()){state.indexation.text=(state.indexation.text+' '+text).trim();renderEditorPage();return;}
     const d=state.indexation;const arr=activeLine();arr.push(text);renderEditorPage();focusTerm(d.activeLine,arr.length);}
-  function replaceLineFromChain(text){beforeEdit();if(isFreeText()){state.indexation.text=text;}else{const i=state.indexation.activeLine;state.indexation.lines[i]=text.split(/\s+-\s+/).filter(Boolean);}renderEditorPage();toast('Proposition insérée. Elle reste modifiable.');}
+  function replaceLineFromChain(text,source=''){
+    if(isFreeText()){beforeEdit();state.indexation.text=text;renderEditorPage();return;}
+    const i=state.indexation.activeLine, terms=text.split(/\s+-\s+/).filter(Boolean);
+    const isReference=source==='Chaîne de référence';
+    guardedAction(i,terms,()=>{
+      beforeEdit();state.indexation.lines[i]=terms;
+      ensureLocks()[i]=isReference?[...terms]:null;
+      renderEditorPage();
+      toast(isReference?'Chaîne de référence sélectionnée : ses maillons sont fixés.':'Proposition insérée. Elle reste modifiable.');
+    },'remplacement de la chaîne');
+  }
   function setMeta(key,value){
     if(!['indexationType','workLanguage','jurisdiction','documentType','affaire'].includes(key))return;
     if(key==='indexationType'){state[key]=value;updateType();if(!hasMatter())caseFilters.matter='';}
@@ -657,13 +682,40 @@
       case 'final-save':saveFinal();break;
       case 'history-undo':historyUndo();break;
       case 'history-redo':historyRedo();break;
-      case 'clear-result':beforeEdit();state.indexation=isFreeText()?{format:'text',text:''}:defaultData();renderEditorPage();break;
-      case 'add-line':if(canMultipleLines()){beforeEdit();state.indexation.lines.push([]);state.indexation.activeLine=state.indexation.lines.length-1;renderEditorPage();focusTerm(state.indexation.activeLine,0);}break;
-      case 'remove-line':if(canMultipleLines()&&state.indexation.lines.length>1){beforeEdit();state.indexation.lines.splice(l,1);state.indexation.activeLine=Math.max(0,Math.min(state.indexation.activeLine,state.indexation.lines.length-1));renderEditorPage();}break;
-      case 'remove-term':{beforeEdit();const terms=getLine(l);terms.splice(idx,1);state.indexation.activeLine=l;renderEditorPage();break;}
-      case 'insert-term':{beforeEdit();const terms=getLine(l);terms[idx]=value;state.indexation.activeLine=l;renderEditorPage();focusTerm(l,idx+1);break;}
+      case 'rules-list':listRules();break;
+      case 'rules-verify':verifyRules();break;
+      case 'rule-respect':closeRuleDialog();renderEditorPage();break;
+      case 'rule-force':forcePendingRule();break;
+      case 'clear-result':{
+        const clear=()=>{beforeEdit();state.indexation=isFreeText()?{format:'text',text:''}:defaultData();renderEditorPage();};
+        const lockedLine=ensureLocks().findIndex(lock=>!!lock);
+        if(lockedLine>=0)guardedAction(lockedLine,[],clear,'effacement de la chaîne');
+        else clear();
+        break;
+      }
+      case 'add-line':if(canMultipleLines()){beforeEdit();state.indexation.lines.push([]);ensureLocks().push(null);state.indexation.activeLine=state.indexation.lines.length-1;renderEditorPage();focusTerm(state.indexation.activeLine,0);}break;
+      case 'remove-line':if(canMultipleLines()&&state.indexation.lines.length>1){
+        guardedAction(l,[],()=>{
+          beforeEdit();state.indexation.lines.splice(l,1);ensureLocks().splice(l,1);
+          state.indexation.activeLine=Math.max(0,Math.min(state.indexation.activeLine,state.indexation.lines.length-1));renderEditorPage();
+        },'suppression de ligne');
+      }break;
+      case 'remove-term':{
+        const next=[...getLine(l)];next.splice(idx,1);
+        guardedAction(l,next,()=>{
+          beforeEdit();state.indexation.lines[l]=next;state.indexation.activeLine=l;renderEditorPage();
+        },'suppression du maillon '+(idx+1));
+        break;
+      }
+      case 'insert-term':{
+        const next=[...getLine(l)];next[idx]=value;
+        guardedAction(l,next,()=>{
+          beforeEdit();state.indexation.lines[l]=next;state.indexation.activeLine=l;renderEditorPage();focusTerm(l,idx+1);
+        },'remplacement du maillon '+(idx+1));
+        break;
+      }
       case 'add-suggested-term':insertSuggestion(value);break;
-      case 'apply-chain':replaceLineFromChain(value);break;
+      case 'apply-chain':replaceLineFromChain(value,element.dataset.source);break;
       case 'apply-text':replaceLineFromChain(value);break;
     }
   });
@@ -671,11 +723,26 @@
   document.addEventListener('input',event=>{
     const e=event.target;
     if(e.dataset.caseFilter!==undefined){filterCaseField(e.dataset.caseFilter,e.value);return;}
-    if(e.dataset.termLine!==undefined){startTyping();const line=Number(e.dataset.termLine),i=Number(e.dataset.termIndex);getLine(line)[i]=e.value;state.indexation.activeLine=line;showDropdown(e);refreshSuggestions();updateHistoryButtons();}
+    if(e.dataset.termLine!==undefined){
+      startTyping();const line=Number(e.dataset.termLine),i=Number(e.dataset.termIndex);
+      if(i>=(fixedPrefix(line)?.length||0))getLine(line)[i]=e.value;
+      state.indexation.activeLine=line;showDropdown(e);refreshSuggestions();updateHistoryButtons();
+    }
     if(e.matches('[data-free-text]')){startTyping();state.indexation.text=e.value;updateHistoryButtons();}
   });
   document.addEventListener('focusin',event=>{const e=event.target;if(e.dataset.termLine!==undefined){state.indexation.activeLine=Number(e.dataset.termLine);startTyping();showDropdown(e);refreshSuggestions();}if(e.matches('[data-free-text]'))startTyping();});
-  document.addEventListener('focusout',event=>{const e=event.target;if(e.dataset.termLine!==undefined||e.matches('[data-free-text]'))finishTyping();});
+  document.addEventListener('focusout',event=>{
+    const e=event.target;
+    if(e.dataset.termLine!==undefined){
+      const line=Number(e.dataset.termLine),index=Number(e.dataset.termIndex);
+      if(index<(fixedPrefix(line)?.length||0)&&e.value!==getLine(line)[index]){
+        commitTerm(line,index,e.value);
+        return;
+      }
+      finishTyping();
+    }
+    if(e.matches('[data-free-text]'))finishTyping();
+  });
   document.addEventListener('keydown',event=>{
     if(state.step===2&&(event.ctrlKey||event.metaKey)&&!event.altKey){
       const key=event.key.toLowerCase();
@@ -690,7 +757,10 @@
       const l=Number(e.dataset.termLine),i=Number(e.dataset.termIndex);
       if(event.key==='Escape')$$('.dropdown').forEach(d=>d.hidden=true);
       if(event.key==='Enter'||event.key==='Tab'){event.preventDefault();if(e.value.trim())commitTerm(l,i,e.value);else focusTerm(l,i+1);}
-      if(event.key==='Backspace'&&!e.value&&i===getLine(l).length&&i>0){event.preventDefault();beforeEdit();getLine(l).splice(i-1,1);renderEditorPage();focusTerm(l,i-1);}
+      if(event.key==='Backspace'&&!e.value&&i===getLine(l).length&&i>0){
+        event.preventDefault();const next=[...getLine(l)];next.splice(i-1,1);
+        guardedAction(l,next,()=>{beforeEdit();state.indexation.lines[l]=next;renderEditorPage();focusTerm(l,i-1);},'suppression du maillon');
+      }
     }
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'&&state.step===2){event.preventDefault();saveDraft();}
   });
@@ -700,7 +770,15 @@
     if(e.target.closest('#fileDropZone')){e.preventDefault();attachFile(e.dataTransfer?.files?.[0]);return;}
     const item=e.target.closest('.term-wrap[data-drag-index]');if(!item||!dragInfo)return;
     e.preventDefault();const destLine=Number(item.dataset.dragLine),destIndex=Number(item.dataset.dragIndex);
-    if(destLine===dragInfo.line&&destIndex!==dragInfo.index){beforeEdit();const arr=getLine(destLine);const [moved]=arr.splice(dragInfo.index,1);arr.splice(Math.min(destIndex,arr.length),0,moved);state.indexation.activeLine=destLine;renderEditorPage();toast('Ordre des maillons mis à jour.');}
+    if(destLine===dragInfo.line&&destIndex!==dragInfo.index){
+      const next=[...getLine(destLine)];
+      const [moved]=next.splice(dragInfo.index,1);
+      next.splice(Math.min(destIndex,next.length),0,moved);
+      guardedAction(destLine,next,()=>{
+        beforeEdit();state.indexation.lines[destLine]=next;state.indexation.activeLine=destLine;
+        renderEditorPage();toast('Ordre des maillons mis à jour.');
+      },'déplacement du maillon '+(dragInfo.index+1));
+    }
     dragInfo=null;$$('.drop-target').forEach(n=>n.classList.remove('drop-target'));
   });
   document.addEventListener('dragstart',e=>{
