@@ -19,7 +19,7 @@
     const a=text.match(/^(\s*)([\s\S]*?)(\s*)$/);
     return a ? {start:a[1],core:a[2],end:a[3]} : {start:"",core:text,end:""};
   }
-  function ui(value){
+  function workText(value){
     if(code==="fr")return String(value??"");
     const {start,core,end}=cleanString(value);
     if(!core)return String(value??"");
@@ -54,7 +54,7 @@
     const text=String(value??"");
     if(code==="fr"||!terms.size)return text;
     const record=terms.get(n(text));
-    return record?.label||(/\*\s*$/.test(text)?ui(text):text);
+    return record?.label||(/\*\s*$/.test(text)?workText(text):text);
   }
   function canonicalLabel(value){
     const text=String(value??"");
@@ -101,25 +101,9 @@
     if(current!==translated)element.setAttribute(name,translated);
     memo.last=translated;
   }
-  function apply(root=document.body){
-    if(!root||!document.createTreeWalker)return;
-    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    let node;
-    while(node=walker.nextNode())translateTextNode(node);
-    const elements=root.querySelectorAll?.("[placeholder],[title],[aria-label]")||[];
-    for(const el of elements)for(const attr of ["placeholder","title","aria-label"])translateAttribute(el,attr);
-    // Les valeurs restent les constantes françaises attendues par la logique métier.
-    const options=root.querySelectorAll?.("select option")||[];
-    for(const el of options){
-      const text=el.textContent;
-      // Toujours retraduire le texte FR original, jamais une ancienne traduction.
-      if(el.dataset.frOriginal===undefined)el.dataset.frOriginal=text;
-      const source=el.value&&LANGUAGE_CODES[el.value]?el.value:el.dataset.frOriginal;
-      const translated=ui(source);
-      if(text!==translated)el.textContent=translated;
-    }
-    if(document.documentElement)document.documentElement.lang=code;
-  }
+  // Langue de travail : les libellés de l'application restent toujours français.
+  function apply(){if(document.documentElement)document.documentElement.lang='fr';}
+  function ui(value){return String(value??'');}
   function registerRefresh(cb){refresh=typeof cb==="function"?cb:()=>{};}
   async function setLanguage(name){
     activeName=LANGUAGE_CODES[name]?name:"Français";
@@ -168,15 +152,6 @@
       console.warn("MDM: traduction non disponible pour "+activeName,error);
     }
   }
-  let pending=false;
-  if(typeof MutationObserver!=="undefined"){
-    const observer=new MutationObserver(()=>{
-      if(pending)return;
-      pending=true;
-      queueMicrotask(()=>{pending=false;apply();});
-    });
-    if(document.body)observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:false});
-  }
-  window.MDM_I18N={setLanguage,registerRefresh,ui,workLabel,canonicalLabel,translateChain,candidates,apply,
+  window.MDM_I18N={setLanguage,registerRefresh,ui,workText,workLabel,canonicalLabel,translateChain,candidates,apply,
     get language(){return activeName;},get code(){return code;},get version(){return version;}};
 })();
