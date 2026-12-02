@@ -179,10 +179,10 @@
     '<div class="retro-rule-title"><span>🚩 Règle R01</span><button type="button" class="retro-rule-close" data-action="rule-respect" aria-label="Fermer">×</button></div>'+
     '<div class="retro-rule-body"><span class="retro-rule-warning" aria-hidden="true">!</span>'+
       '<div><strong id="ruleDialogTitle">Modification d’une chaîne de référence</strong>'+
-      '<p id="ruleDialogText">Cette action modifie les maillons fixes d’une chaîne de référence et enfreint la règle R01. Voulez-vous respecter la règle ou forcer cette modification ?</p></div>'+
+      '<p id="ruleDialogText">Cette action modifie les maillons fixes d’une chaîne de référence et ne respecte pas la règle R01 de modification. Souhaitez-vous respecter la règle de modification ou ne pas la respecter ?</p></div>'+
     '</div><div class="retro-rule-actions">'+
-      '<button type="button" class="retro-rule-respect" data-action="rule-respect">Respecter la règle</button>'+
-      '<button type="button" class="retro-rule-force" data-action="rule-force">Forcer la règle</button>'+
+      '<button type="button" class="retro-rule-respect" data-action="rule-respect">Respecter la règle de modification</button>'+
+      '<button type="button" class="retro-rule-force" data-action="rule-force">Ne pas respecter la règle de modification</button>'+
     '</div></div>';
   document.body.appendChild(ruleDialog);
   function closeRuleDialog(){ruleDialog.hidden=true;pendingRule=null;}
@@ -202,7 +202,7 @@
     apply();
     state.ruleOverrides??=[];
     state.ruleOverrides.push({line,reason,at:new Date().toISOString()});
-    toast('Règle R01 forcée. L’exception est signalée dans la révision.');
+    toast('Règle R01 non respectée. L’exception est signalée dans la révision.');
   }
   function listRules(){
     const locked=ensureLocks().filter(Boolean).length;
@@ -472,7 +472,7 @@
   function renderSuggestions(){
     const data=state.indexation;
     const ctx=`<div class="suggest-context">Type : <strong>${esc(state.indexationType)}</strong><br><small>Exemples simulés, sans moteur d'IA connecté</small></div>`;
-    const renderBtns=(values,action,source='')=>values.map(text=>`<button class="suggestion ${text.endsWith('*')?'ai-suggestion':''}" type="button" data-action="${action}" data-source="${esc(source)}" data-value="${esc(text)}">${esc(action==='apply-chain'?I18N.translateChain(text):isFreeText()?I18N.ui(text):I18N.workLabel(text))}</button>`).join('');
+    const renderBtns=(values,action,source='')=>values.map(text=>`<button class="suggestion ${text.endsWith('*')?'ai-suggestion':''}" type="button" data-action="${action}" data-source="${esc(source)}" data-value="${esc(text)}">${esc(action==='apply-chain'?I18N.translateChain(text):isFreeText()?I18N.workText(text):I18N.workLabel(text))}</button>`).join('');
     if(data.format==='text'){
       const texts=["Objet de la demande relatif à l'interprétation du droit de l'Union.","Examen de la recevabilité du recours dans le contexte de l'affaire.","Question concernant le champ d'application d'un acte de l'Union."];
       const phrases=['Recevabilité du recours','Interprétation du droit de l’Union','Approche complémentaire suggérée par l’IA *'];
@@ -550,13 +550,14 @@
     if(!lines.length)return '<p class="multilingual-preview-placeholder">Aucun résultat d’indexation à prévisualiser.</p>';
     const heading='<div class="multilingual-preview-result-head"><strong>Chaîne d’indexation</strong>'+
       '<span class="multilingual-preview-badge">'+esc(language)+'</span></div>'+
-      '<div class="multilingual-preview-columns"><span>'+esc(I18N.ui(state.workLanguage))+' (original)</span><span>'+esc(I18N.ui(language))+' (aperçu)</span></div>';
+      '<div class="multilingual-preview-columns"><span>Français (original)</span><span>'+esc(language)+' (aperçu)</span></div>';
     const body=lines.map((terms,lineIndex)=>{
       const label=lines.length>1?'<div class="multilingual-preview-line-label">Ligne '+(lineIndex+1)+'</div>':'';
       return label+terms.map((term,index)=>{
         const translated=previewTranslation(term,code,data);
+        const frenchOriginal=(isFreeText()&&I18N.code!=='fr')||(termKind(term)==='new'&&I18N.code!=='fr')?null:term;
         return '<div class="multilingual-preview-pair">'+
-          '<div class="multilingual-preview-term"><small>Maillon '+(index+1)+'</small><span class="preview-term-value" lang="'+esc(I18N.code)+'">'+esc(I18N.workLabel(term))+'</span></div>'+
+          '<div class="multilingual-preview-term '+(frenchOriginal===null?'multilingual-preview-missing':'')+'"><small>Maillon '+(index+1)+'</small><span class="preview-term-value" lang="fr">'+(frenchOriginal===null?'Sans traduction':esc(frenchOriginal))+'</span></div>'+
           '<div class="multilingual-preview-term '+(translated===null?'multilingual-preview-missing':'')+'">'+
             '<small>'+(translated===null?'Non disponible':code==='fr'?'Texte original':'Traduction proposée')+'</small>'+
             '<span '+(translated===null?'':'class="preview-term-value" ')+'lang="'+esc(code)+'">'+(translated===null?'Sans traduction':esc(translated))+'</span></div>'+
@@ -809,7 +810,7 @@
       renderEditorPage();focusTerm(line,val?index+1:index);
     },'modification du maillon '+(index+1));
   }
-  function insertSuggestion(text){beforeEdit();if(isFreeText()){state.indexation.text=(state.indexation.text+' '+I18N.ui(text)).trim();renderEditorPage();return;}
+  function insertSuggestion(text){beforeEdit();if(isFreeText()){state.indexation.text=(state.indexation.text+' '+I18N.workText(text)).trim();renderEditorPage();return;}
     const d=state.indexation;const arr=activeLine();arr.push(text);renderEditorPage();focusTerm(d.activeLine,arr.length);}
   function replaceLineFromChain(text,source=''){
     if(isFreeText()){beforeEdit();state.indexation.text=text;renderEditorPage();return;}
@@ -896,7 +897,7 @@
       }
       case 'add-suggested-term':insertSuggestion(value);break;
       case 'apply-chain':replaceLineFromChain(value,element.dataset.source);break;
-      case 'apply-text':replaceLineFromChain(I18N.ui(value));break;
+      case 'apply-text':replaceLineFromChain(I18N.workText(value));break;
     }
   });
   document.addEventListener('change',event=>{
