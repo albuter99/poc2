@@ -668,13 +668,13 @@
   .view:has(.progressive-work-layout),.view:has(.progressive-editor){padding:9px 13px!important;overflow-y:auto!important}
   .view:has(.progressive-work-layout)>.page-head,.view:has(.progressive-editor)>.page-head{margin-bottom:7px}
   .view:has(.progressive-work-layout)>.page-head h1,.view:has(.progressive-editor)>.page-head h1{font-size:18px;margin-bottom:3px}
-  .work-layout.progressive-work-layout{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+  .work-layout.progressive-work-layout{max-width:1120px;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch}
   .progressive-work-layout>.progressive-meta-card:last-child{grid-column:1/-1}
   .progressive-work-layout .card-head{padding:6px 9px;font-size:12px}
-  .progressive-work-layout .card-body{padding:8px 10px}
-  .progressive-work-layout .form-grid{grid-template-columns:minmax(100px,.85fr) minmax(0,1.3fr);gap:5px 8px;max-width:none}
-  .progressive-work-layout>.progressive-meta-card:last-child .form-grid{grid-template-columns:minmax(100px,.65fr) minmax(0,1fr) minmax(100px,.65fr) minmax(0,1fr)}
-  .progressive-work-layout .form-grid select,.progressive-work-layout .form-grid input{height:27px;padding:3px 6px;max-width:none;font-size:11px}
+  .progressive-work-layout .card-body{padding:5px 10px}
+  .progressive-work-layout .form-grid{grid-template-columns:minmax(155px,220px) minmax(0,1fr);gap:3px 10px;max-width:900px}
+  .progressive-work-layout>.progressive-meta-card:last-child .form-grid{grid-template-columns:minmax(155px,220px) minmax(0,1fr)}
+  .progressive-work-layout .form-grid select,.progressive-work-layout .form-grid input{height:24px;padding:2px 6px;max-width:580px;font-size:11px}
   .progressive-work-layout .form-grid label{font-size:11px}
   .progressive-document-upload{margin-top:7px;padding-top:7px;min-height:29px;gap:6px}
   .progressive-document-upload .outline-btn,.progressive-document-upload .file-name{min-height:27px;height:27px;padding:3px 7px;font-size:10px}
