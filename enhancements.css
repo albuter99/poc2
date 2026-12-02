@@ -538,3 +538,127 @@
   .multilingual-preview-picker{gap:6px}
   .multilingual-preview-show{padding:7px 10px}
 }
+
+/* Progression des trois étapes : mêmes cartes et même ordre des métadonnées.
+   La vue principale défile, sans étirer les panneaux ni masquer les actions. */
+.work-layout.progressive-work-layout{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+  max-width:1120px;align-items:stretch;
+}
+.progressive-work-layout>.progressive-meta-card{min-width:0;overflow:hidden}
+.progressive-work-layout .card-body{padding:10px 12px}
+.progressive-work-layout .form-grid{
+  display:grid;grid-template-columns:minmax(155px,220px) minmax(0,1fr);
+  align-items:center;gap:8px 14px;max-width:900px;
+}
+.progressive-work-layout .form-grid select,
+.progressive-work-layout .form-grid input{width:100%;max-width:580px;min-width:0}
+.progressive-document-upload{
+  margin-top:11px;padding-top:10px;border-top:1px solid #e1eaf2;
+  flex-wrap:wrap;min-height:35px;gap:9px;
+}
+.progressive-document-upload .file-name{min-width:0;overflow-wrap:anywhere}
+
+/* Indexation : métadonnées compactes, puis zone de travail, puis suggestions. */
+.view:has(.progressive-editor){
+  display:block!important;overflow-y:auto!important;overflow-x:hidden;
+  padding-top:12px;padding-bottom:14px;
+}
+.edit-grid.suggestions-below.progressive-editor{
+  display:flex!important;flex-direction:column;gap:10px;align-items:stretch;
+  grid-template-columns:none;grid-template-areas:none;grid-template-rows:none;
+  height:auto;min-height:0;max-height:none;overflow:visible;flex:none;
+}
+.edit-grid.suggestions-below.progressive-editor>.edit-left,
+.review-metadata-grid.progressive-metadata{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-areas:none;grid-template-rows:auto;
+  align-items:stretch;gap:9px;min-height:0;max-height:none;
+  overflow:visible;flex:none;
+}
+.progressive-editor>.edit-left>.card,
+.review-metadata-grid.progressive-metadata>.card{
+  min-width:0;min-height:0;max-height:none;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.progressive-editor>.edit-left>.card>.card-head,
+.review-metadata-grid.progressive-metadata>.card>.card-head{
+  flex:none;padding:7px 10px;font-size:11px;
+}
+.progressive-editor>.edit-left>.card>.facts,
+.review-metadata-grid.progressive-metadata>.card>.facts{
+  margin:0;padding:9px 10px;overflow:visible;max-height:none;
+  grid-template-columns:minmax(72px,.94fr) minmax(0,1.06fr);
+  gap:5px 8px;align-content:start;
+}
+.progressive-editor>.edit-left .facts dt,.progressive-editor>.edit-left .facts dd,
+.review-metadata-grid.progressive-metadata .facts dt,
+.review-metadata-grid.progressive-metadata .facts dd{
+  font-size:10px;line-height:1.35;overflow-wrap:anywhere;
+}
+.edit-grid.suggestions-below.progressive-editor>.edit-main,
+.edit-grid.suggestions-below.progressive-editor>.edit-right{
+  display:block;grid-area:auto;flex:none;
+  min-height:0;max-height:none;height:auto;overflow:visible;align-self:stretch;
+}
+.progressive-editor>.edit-right>.card{
+  min-height:0;max-height:none;height:auto;overflow:visible;
+  display:flex;flex-direction:column;
+}
+.edit-grid.suggestions-below.progressive-editor #recommendationsContent,
+.edit-grid.suggestions-below.progressive-editor .edit-right .suggest-body{
+  flex:0 0 auto;max-height:none;min-height:0;height:auto;overflow:visible;
+}
+.edit-grid.suggestions-below.progressive-editor .editor-area{
+  padding-top:11px;padding-bottom:12px;
+}
+
+/* Révision : le résultat complet et les vérifications se suivent. */
+.view:has(.progressive-review){display:block!important;overflow-y:auto!important;overflow-x:hidden}
+.review-screen.progressive-review{
+  display:flex;flex-direction:column;gap:10px;
+  height:auto;min-height:0;overflow:visible;
+}
+.review-screen.progressive-review>.review-metadata-grid{
+  flex:none;max-height:none;height:auto;
+}
+.review-main-grid.progressive-review-content{
+  display:flex!important;flex-direction:column;align-items:stretch;
+  grid-template-columns:none;gap:10px;
+  flex:none;min-height:0;max-height:none;height:auto;overflow:visible;
+}
+.review-main-grid.progressive-review-content>.card{
+  width:100%;height:auto;max-height:none;overflow:hidden;
+  flex:none;min-height:0;
+}
+.progressive-review-content .review-output-body{
+  flex:none;max-height:none;min-height:0;overflow:visible;
+}
+.progressive-review-content .review-checks-body{flex:none}
+.progressive-review-content .review-check-expanded{
+  max-height:330px;overflow-y:auto;
+}
+.retro-rule-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.retro-rule-actions button{white-space:normal;text-align:center;line-height:1.25;max-width:100%}
+
+@media(max-width:980px){
+  .edit-grid.suggestions-below.progressive-editor>.edit-left,
+  .review-metadata-grid.progressive-metadata{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .progressive-editor>.edit-left>.card:last-child,
+  .review-metadata-grid.progressive-metadata>.card:last-child{
+    grid-column:1/-1;
+  }
+}
+@media(max-width:680px){
+  .edit-grid.suggestions-below.progressive-editor>.edit-left,
+  .review-metadata-grid.progressive-metadata{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .progressive-editor>.edit-left>.card:last-child,
+  .review-metadata-grid.progressive-metadata>.card:last-child{grid-column:auto}
+  .progressive-work-layout .form-grid{grid-template-columns:minmax(0,1fr);gap:5px}
+  .progressive-work-layout .form-grid label{margin-top:7px}
+  .progressive-work-layout .card-body{padding:9px}
+}
