@@ -601,7 +601,7 @@
   display:block;grid-area:auto;flex:none;
   min-height:0;max-height:none;height:auto;overflow:visible;align-self:stretch;
 }
-.progressive-editor>.edit-right>.card{
+.edit-grid.suggestions-below.progressive-editor>.edit-right>.card{
   min-height:0;max-height:none;height:auto;overflow:visible;
   display:flex;flex-direction:column;
 }
