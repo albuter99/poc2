@@ -326,33 +326,31 @@
   function renderForm(){
     const c=allowedDocs();
     view.innerHTML=`<div class="page-head"><h1>Travail d'indexation</h1><p>Renseignez les métadonnées, puis sélectionnez le document.</p></div>
-      <div class="work-layout">
-        <div class="work-column">
-          <section class="card"><div class="card-head">Métadonnées du travail d'indexation</div><div class="card-body"><div class="form-grid">
+      <div class="work-layout progressive-work-layout">
+          <section class="card progressive-meta-card"><div class="card-head">Métadonnées du travail d'indexation</div><div class="card-body"><div class="form-grid">
             ${metaRow("Type d'indexation <span class='required'>*</span>",'indexationType',`<select id="indexationType" data-meta="indexationType">${choose(INDEXATION_TYPES,state.indexationType)}</select>`)}
             ${metaRow("Langue du travail d'indexation",'workLanguage',`<select id="workLanguage" data-meta="workLanguage">${choose(LANGUAGES,state.workLanguage)}</select>`)}
             ${metaRow("Juridiction <span class='required'>*</span>",'jurisdiction',`<select id="jurisdiction" data-meta="jurisdiction">${choose(JURIDICTIONS,state.jurisdiction)}</select>`)}
           </div></div></section>
-          <section class="card"><div class="card-head">Métadonnées du document</div><div class="card-body"><div class="form-grid">
+          <section class="card progressive-meta-card"><div class="card-head">Métadonnées du document</div><div class="card-body"><div class="form-grid">
             ${metaRow("Type de document <span class='required'>*</span>",'documentType',`<select id="documentType" data-meta="documentType" ${docLocked()?'disabled':''}>${choose(c,state.documentType)}</select>`)}
-          </div></div></section>
-        </div>
-        <section class="card"><div class="card-head">Métadonnées de l'affaire</div><div class="card-body"><div class="form-grid">
+          </div>
+        <div class="file-row progressive-document-upload" id="fileDropZone"><button type="button" class="outline-btn" data-action="attach-file">📎 &nbsp;Sélectionner le fichier…</button>
+        <div class="file-name ${state.fileName?'':'empty'}"><span>${esc(state.fileName||'Aucun fichier sélectionné')}</span>${state.fileName?'<button type="button" class="tiny-icon-btn" data-action="remove-file" aria-label="Retirer le fichier">×</button>':''}</div></div>
+          </div></section>
+        <section class="card progressive-meta-card"><div class="card-head">Métadonnées de l'affaire</div><div class="card-body"><div class="form-grid">
           ${metaRow('Affaire','affaire',`<select id="affaire" data-meta="affaire">${choose(possibleCases().map(a=>a.id),state.affaire)}</select>`)}
           ${caseSection()}
         </div></div></section>
       </div>
-      <section class="card work-file-card"><div class="card-head">Document</div><div class="card-body">
-        <div class="file-row" id="fileDropZone"><button type="button" class="outline-btn" data-action="attach-file">📎 &nbsp;Sélectionner le fichier…</button>
-        <div class="file-name ${state.fileName?'':'empty'}"><span>${esc(state.fileName||'Aucun fichier sélectionné')}</span>${state.fileName?'<button type="button" class="tiny-icon-btn" data-action="remove-file" aria-label="Retirer le fichier">×</button>':''}</div></div>
-      </div></section>`;
+`;
     footerSet(actionButton('Annuler','cancel'),'',actionButton('Suivant','next-form',true));
   }
   function summaryCards(){
     const kv=(rows)=>`<dl class="facts">${rows.filter(x=>x[1]!==undefined).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v||'—')}</dd>`).join('')}</dl>`;
-    return `<section class="card"><div class="card-head">Travail d'indexation</div>${kv([["Type d'indexation",state.indexationType],["Langue du travail d'indexation",state.workLanguage]])}</section>
-      <section class="card"><div class="card-head">Document</div>${kv([['Type de document',state.documentType],['Fichier',state.fileName]])}</section>
-      <section class="card"><div class="card-head">Affaire</div>${kv([['Juridiction',state.jurisdiction],['Affaire',state.affaire],['Année',state.year],['Ordre',state.order],['Archétype procédural',state.archetype],['Id Publié',state.publishedId],['Nom usuel',state.usual],...(hasMatter()?[['Matière',state.matter]]:[])])}</section>`;
+    return `<section class="card"><div class="card-head">Métadonnées du travail d'indexation</div>${kv([["Type d'indexation",state.indexationType],["Langue du travail d'indexation",state.workLanguage]])}</section>
+      <section class="card"><div class="card-head">Métadonnées du document</div>${kv([['Type de document',state.documentType],['Fichier',state.fileName]])}</section>
+      <section class="card"><div class="card-head">Métadonnées de l'affaire</div>${kv([['Juridiction',state.jurisdiction],['Affaire',state.affaire],['Année',state.year],['Ordre',state.order],['Archétype procédural',state.archetype],['Id Publié',state.publishedId],['Nom usuel',state.usual],...(hasMatter()?[['Matière',state.matter]]:[])])}</section>`;
   }
 
   // Classification de démonstration selon l'appartenance à une chaîne de référence.
@@ -602,8 +600,8 @@
 
   function renderEditorPage(){
     view.innerHTML=`<div class="page-head multilingual-preview-page-head"><div><h1>Indexation</h1><p>Construisez le résultat terme par terme, ou choisissez une suggestion.</p></div><button type="button" class="multilingual-preview-open" data-action="preview-open" title="Afficher la chaîne dans une autre langue"><span aria-hidden="true">文/A</span> Aperçu multilingue</button></div>
-    <div class="edit-grid suggestions-below"><aside class="edit-left">${summaryCards()}</aside><div class="edit-main">${renderMiddle()}</div>
-    <aside class="edit-right"><section class="card"><div class="card-head">Suggestions</div><div id="recommendationsContent">${renderSuggestions()}</div></section></aside></div>`;
+    <div class="edit-grid suggestions-below progressive-editor"><div class="edit-left progressive-metadata">${summaryCards()}</div><div class="edit-main progressive-work-zone">${renderMiddle()}</div>
+    <div class="edit-right progressive-suggestions-zone"><section class="card"><div class="card-head">Suggestions</div><div id="recommendationsContent">${renderSuggestions()}</div></section></div></div>`;
     positionSuggestionColumns();
     footerSet(actionButton('Précédent','previous'),actionButton('Sauvegarder (brouillon)','save-draft'),actionButton('Suivant','next-review',true));
     resizeTerms();updateHistoryButtons();
@@ -718,12 +716,11 @@
   function renderReview(){
     const freshEntries=reviewEntries('new');const aiEntries=reviewEntries('ia');const lines=resultLines();
     // Identiques aux cartes d'Indexation : titres, paires label/valeur et ordre.
-    const reviewCards=summaryCards().replace('<div class="card-head">Affaire</div>',
-      '<div class="card-head">Métadonnées de l\'affaire</div>');
-    view.innerHTML=`<div class="review-screen">
+    const reviewCards=summaryCards();
+    view.innerHTML=`<div class="review-screen progressive-review">
       <div class="page-head review-heading"><h1>Révision</h1><p>Contrôlez le résultat avant la sauvegarde.</p></div>
-      <div class="review-metadata-grid">${reviewCards}</div>
-      <div class="review-main-grid">
+      <div class="review-metadata-grid progressive-metadata">${reviewCards}</div>
+      <div class="review-main-grid progressive-review-content">
         <section class="card review-result-card">
           <div class="card-head review-main-heading"><span>Résultat d'indexation</span><span class="review-small-count">${lines.length} ${lines.length===1?'ligne':'lignes'}</span></div>
           <div class="review-output-body">
