@@ -9,7 +9,8 @@
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim();
   const unique = items => [...new Set(items.filter(Boolean))];
   const I18N=window.MDM_I18N||{setLanguage:async()=>{},registerRefresh:()=>{},workLabel:x=>x,canonicalLabel:x=>x,translateChain:x=>x,candidates:()=>[],ui:x=>x,apply:()=>{},code:'fr'};
-  const choose = (list, value, label='Sélectionner…') => `<option value="" ${!value?'selected':''}>${esc(label)}</option>` + list.map(x=>`<option value="${esc(x)}" ${x===value?'selected':''}>${esc(x)}</option>`).join('');
+  const metaText = value => I18N.workText(value);
+  const choose = (list, value, label='Sélectionner…') => `<option value="" ${!value?'selected':''}>${esc(metaText(label))}</option>` + list.map(x=>`<option value="${esc(x)}" ${x===value?'selected':''}>${esc(metaText(x))}</option>`).join('');
   const LANGUAGES = [
     'Allemand','Anglais','Bulgare','Croate','Danois','Espagnol','Estonien','Finnois',
     'Français','Grec','Hongrois','Irlandais','Italien','Letton','Lituanien','Maltais',
@@ -224,7 +225,7 @@
   const MAX_CASE_RESULTS=25;
   function caseMatches(){
     return AFFAIRES.filter(a=>(!state.jurisdiction||a.jurisdiction===state.jurisdiction)
-      && CASE_FIELDS.every(key=>!caseFilters[key]||norm(a[key]).includes(norm(caseFilters[key]))));
+      && CASE_FIELDS.every(key=>!caseFilters[key]||(norm(a[key]).includes(norm(caseFilters[key]))||norm(caseMetaValue(key,a[key])).includes(norm(caseFilters[key])))));
   }
   function possibleCases(){
     const hasFilter=CASE_FIELDS.some(key=>caseFilters[key]?.trim());
@@ -317,28 +318,29 @@
       </div>`;
     footer.classList.remove('spaced');footer.innerHTML='';
   }
-  const metaRow=(label,id,field,extra='')=>`<label for="${id}">${label}</label>${field}${extra}`;
+  const metaRow=(label,id,field,extra='')=>`<label for="${id}">${esc(metaText(label.split(" <span")[0]))}${label.includes(" <span")?" <span class=\"required\">*</span>":""}</label>${field}${extra}`;
+  function caseMetaValue(key,value){return ['archetype','matter'].includes(key)?(I18N.workLabel(value)!==value?I18N.workLabel(value):metaText(value)):value;}
   function caseSection(){
     const data=[['Année','year'],['Ordre','order'],['Archétype procédural','archetype'],['Id Publié','publishedId'],['Nom usuel','usual']];
     if(hasMatter())data.push(['Matière','matter']);
-    return data.map(([label,key])=>metaRow(label,'case-'+key,`<input id="case-${key}" data-case-filter="${key}" value="${esc(state.affaire?state[key]:caseFilters[key])}" autocomplete="off" placeholder="Filtrer les affaires…">`)).join('');
+    return data.map(([label,key])=>metaRow(label,'case-'+key,`<input id="case-${key}" data-case-filter="${key}" value="${esc(state.affaire?caseMetaValue(key,state[key]):caseFilters[key])}" autocomplete="off" placeholder="${esc(metaText('Filtrer les affaires…'))}">`)).join('');
   }
   function renderForm(){
     const c=allowedDocs();
     view.innerHTML=`<div class="page-head"><h1>Travail d'indexation</h1><p>Renseignez les métadonnées, puis sélectionnez le document.</p></div>
       <div class="work-layout progressive-work-layout">
-          <section class="card progressive-meta-card"><div class="card-head">Métadonnées du travail d'indexation</div><div class="card-body"><div class="form-grid">
+          <section class="card progressive-meta-card"><div class="card-head">${esc(metaText("Métadonnées du travail d'indexation"))}</div><div class="card-body"><div class="form-grid">
             ${metaRow("Type d'indexation <span class='required'>*</span>",'indexationType',`<select id="indexationType" data-meta="indexationType">${choose(INDEXATION_TYPES,state.indexationType)}</select>`)}
             ${metaRow("Langue du travail d'indexation",'workLanguage',`<select id="workLanguage" data-meta="workLanguage">${choose(LANGUAGES,state.workLanguage)}</select>`)}
             ${metaRow("Juridiction <span class='required'>*</span>",'jurisdiction',`<select id="jurisdiction" data-meta="jurisdiction">${choose(JURIDICTIONS,state.jurisdiction)}</select>`)}
           </div></div></section>
-          <section class="card progressive-meta-card"><div class="card-head">Métadonnées du document</div><div class="card-body"><div class="form-grid">
+          <section class="card progressive-meta-card"><div class="card-head">${esc(metaText("Métadonnées du document"))}</div><div class="card-body"><div class="form-grid">
             ${metaRow("Type de document <span class='required'>*</span>",'documentType',`<select id="documentType" data-meta="documentType" ${docLocked()?'disabled':''}>${choose(c,state.documentType)}</select>`)}
           </div>
-        <div class="file-row progressive-document-upload" id="fileDropZone"><button type="button" class="outline-btn" data-action="attach-file">📎 &nbsp;Sélectionner le fichier…</button>
-        <div class="file-name ${state.fileName?'':'empty'}"><span>${esc(state.fileName||'Aucun fichier sélectionné')}</span>${state.fileName?'<button type="button" class="tiny-icon-btn" data-action="remove-file" aria-label="Retirer le fichier">×</button>':''}</div></div>
+        <div class="file-row progressive-document-upload" id="fileDropZone"><button type="button" class="outline-btn" data-action="attach-file">📎 &nbsp;${esc(metaText('Sélectionner le fichier…'))}</button>
+        <div class="file-name ${state.fileName?'':'empty'}"><span>${esc(state.fileName||metaText('Aucun fichier sélectionné'))}</span>${state.fileName?'<button type="button" class="tiny-icon-btn" data-action="remove-file" aria-label="Retirer le fichier">×</button>':''}</div></div>
           </div></section>
-        <section class="card progressive-meta-card"><div class="card-head">Métadonnées de l'affaire</div><div class="card-body"><div class="form-grid">
+        <section class="card progressive-meta-card"><div class="card-head">${esc(metaText("Métadonnées de l'affaire"))}</div><div class="card-body"><div class="form-grid">
           ${metaRow('Affaire','affaire',`<select id="affaire" data-meta="affaire">${choose(possibleCases().map(a=>a.id),state.affaire)}</select>`)}
           ${caseSection()}
         </div></div></section>
@@ -347,10 +349,10 @@
     footerSet(actionButton('Annuler','cancel'),'',actionButton('Suivant','next-form',true));
   }
   function summaryCards(){
-    const kv=(rows)=>`<dl class="facts">${rows.filter(x=>x[1]!==undefined).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v||'—')}</dd>`).join('')}</dl>`;
-    return `<section class="card"><div class="card-head">Métadonnées du travail d'indexation</div>${kv([["Type d'indexation",state.indexationType],["Langue du travail d'indexation",state.workLanguage]])}</section>
-      <section class="card"><div class="card-head">Métadonnées du document</div>${kv([['Type de document',state.documentType],['Fichier',state.fileName]])}</section>
-      <section class="card"><div class="card-head">Métadonnées de l'affaire</div>${kv([['Juridiction',state.jurisdiction],['Affaire',state.affaire],['Année',state.year],['Ordre',state.order],['Archétype procédural',state.archetype],['Id Publié',state.publishedId],['Nom usuel',state.usual],...(hasMatter()?[['Matière',state.matter]]:[])])}</section>`;
+    const kv=(rows)=>`<dl class="facts">${rows.filter(x=>x[1]!==undefined).map(([k,v])=>`<dt>${esc(metaText(k))}</dt><dd>${esc(k==="Fichier"||k==="Affaire"||k==="Id Publié"||k==="Nom usuel"?v||"–":k==="Matière"||k==="Archétype procédural"?caseMetaValue(k==="Matière"?"matter":"archetype",v||"–"):metaText(v||"–"))}</dd>`).join('')}</dl>`;
+    return `<section class="card"><div class="card-head">${esc(metaText("Métadonnées du travail d'indexation"))}</div>${kv([["Type d'indexation",state.indexationType],["Langue du travail d'indexation",state.workLanguage]])}</section>
+      <section class="card"><div class="card-head">${esc(metaText("Métadonnées du document"))}</div>${kv([['Type de document',state.documentType],['Fichier',state.fileName]])}</section>
+      <section class="card"><div class="card-head">${esc(metaText("Métadonnées de l'affaire"))}</div>${kv([['Juridiction',state.jurisdiction],['Affaire',state.affaire],['Année',state.year],['Ordre',state.order],['Archétype procédural',state.archetype],['Id Publié',state.publishedId],['Nom usuel',state.usual],...(hasMatter()?[['Matière',state.matter]]:[])])}</section>`;
   }
 
   // Classification de démonstration selon l'appartenance à une chaîne de référence.
